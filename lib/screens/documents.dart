@@ -26,6 +26,12 @@ Future<void> exportDocument(
       'Lingkup / jenis: ${details['title']}',
       'Nominal: Rp${details['amount']}',
       'Rincian: ${details['note']}',
+      if (details['submitted_at'] != null)
+        'Dikirim keluarga (UTC): ${details['submitted_at']}',
+      if (details['agreed_at'] != null)
+        'Disetujui pekerja (UTC): ${details['agreed_at']}',
+      if (details['resolved_at'] != null)
+        'Hasil disepakati (UTC): ${details['resolved_at']}',
       if (entry['updated_at'] != null)
         'Pembaruan terakhir (UTC): ${entry['updated_at']}',
       if (details['reason'] != null) 'Alasan diskusi: ${details['reason']}',

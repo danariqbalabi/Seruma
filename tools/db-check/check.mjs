@@ -17,6 +17,7 @@ insert into auth.users values ('${family}'),('${worker}'),('${other}');
 `);
 await db.exec(await readFile(new URL('../../supabase/migrations/202611260001_core.sql', import.meta.url), 'utf8'));
 await db.exec(await readFile(new URL('../../supabase/migrations/202611270001_task_presets.sql', import.meta.url), 'utf8'));
+await db.exec(await readFile(new URL('../../supabase/migrations/202611270002_decision_timestamps.sql', import.meta.url), 'utf8'));
 await db.exec('set role authenticated');
 async function as(user) { await db.query("select set_config('request.jwt.claim.sub',$1,false)", [user]); }
 async function action(name, payload = {}) {
@@ -50,11 +51,14 @@ const payment = (await action('payment',{title:'Gaji',note:'Transfer',amount:170
 await assert.rejects(action('confirm_payment',{id:payment.id}), /peran atau status/);
 await as(worker);
 assert.equal((await action('accept_agreement',{id:draft.id})).entries.find(row=>row.id===draft.id).status, 'active');
+const accepted = (await snapshot()).entries.find(row=>row.id===draft.id);
+assert.ok(accepted.data.submitted_at && accepted.data.agreed_at);
 await action('dispute_payment',{id:payment.id,note:'Nominal berbeda'});
 await action('message',{id:payment.id,note:'Bukti transfer sudah diperiksa'});
 assert.equal((await action('resolve',{id:payment.id})).entries.find(row=>row.id===payment.id).status, 'discussion');
 await as(family);
 assert.equal((await action('resolve',{id:payment.id})).entries.find(row=>row.id===payment.id).status, 'resolved');
+assert.ok((await snapshot()).entries.find(row=>row.id===payment.id).data.resolved_at);
 const bundle = {preset:'Ada balita',date:'2026-11-27'};
 async function preset(payload) {
   return (await db.query('select public.seruma_preset($1::jsonb) as snapshot', [JSON.stringify(payload)])).rows[0].snapshot;

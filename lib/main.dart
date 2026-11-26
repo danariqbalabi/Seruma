@@ -93,6 +93,11 @@ class _SerumaState extends State<Seruma> {
       );
     }
     return MaterialApp(
+      key: ValueKey(
+        recovering
+            ? 'recovery'
+            : (current?.demo == true ? 'demo' : current?.owner),
+      ),
       title: 'Seruma',
       debugShowCheckedModeBanner: false,
       theme: serumaTheme(),

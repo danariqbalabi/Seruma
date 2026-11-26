@@ -254,7 +254,28 @@ class _NewNote extends StatefulWidget {
   State<_NewNote> createState() => _NewNoteState();
 }
 
-class _NewNoteState extends State<_NewNote> {
+class _NewNoteState extends State<_NewNote> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed &&
+        mounted &&
+        ModalRoute.of(context)?.isCurrent == true) {
+      Navigator.of(context).pop();
+    }
+  }
+
   String value = '';
   @override
   Widget build(BuildContext context) => AlertDialog(
