@@ -1,0 +1,10 @@
+{
+    "private":  true,
+    "devDependencies":  {
+                            "@electric-sql/pglite":  "0.6.0"
+                        },
+    "name":  "seruma-db-check",
+    "scripts":  {
+                    "test":  "node check.mjs"
+                }
+}
