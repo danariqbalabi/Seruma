@@ -81,7 +81,7 @@ class _FormState extends State<_Form> {
                         OutlinedButton.icon(
                           icon: const Icon(Icons.calendar_today_outlined),
                           label: Text(
-                            '${field.label} Ã‚Â· ${state.value ?? 'pilih'}',
+                            '${field.label} · ${state.value ?? 'pilih'}',
                           ),
                           onPressed: () async {
                             final now = DateTime.now();
@@ -164,7 +164,7 @@ class _FormState extends State<_Form> {
                     liveRegion: true,
                     child: Text(
                       [
-                        'Kartu Kuning ? saran penjadwalan',
+                        'Kartu Kuning - saran penjadwalan',
                         ...scheduleNudges,
                       ].join('\n'),
                     ),

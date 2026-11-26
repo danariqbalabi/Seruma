@@ -246,7 +246,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     for (final row in w.records('leave'))
       panel([
         Text(
-          '${row['data']['date']} Â· ${label(row['status'])}',
+          '${row['data']['date']} · ${label(row['status'])}',
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         Text(row['data']['note'] as String),
@@ -283,11 +283,15 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         section(w.family ? 'Tugas' : 'Hari Ini', w.data['name'] as String?),
         panel([
           Text(
-            open.isEmpty ? 'Semua beres' : '${open.length} tugas menunggu',
+            rows.isEmpty
+                ? 'Belum ada tugas'
+                : open.isEmpty
+                ? 'Semua beres'
+                : '${open.length} tugas menunggu',
             style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900),
           ),
           if (open.isNotEmpty)
-            Text('Berikutnya Â· ${open.first['data']['title']}'),
+            Text('Berikutnya · ${open.first['data']['title']}'),
         ], dark: true),
         Wrap(
           spacing: 8,
@@ -357,9 +361,29 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           ],
         ),
         if (rows.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 16),
-            child: Text('Belum ada tugas terjadwal.'),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 24),
+            child: Column(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: Image.asset(
+                    'assets/uma.png',
+                    width: 110,
+                    height: 110,
+                    fit: BoxFit.cover,
+                    excludeFromSemantics: true,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  w.family
+                      ? 'Buat satu tugas atau mulai dari paket.'
+                      : 'Kamu belum punya tugas untuk tanggal ini.',
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
           ),
         for (final slot in ['Pagi', 'Siang', 'Sore'])
           if (rows.any((row) => row['data']['slot'] == slot)) ...[
@@ -448,7 +472,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
           ),
           Text(
-            '${rupiah.format(row['data']['amount'])} Â· mulai ${row['data']['date']}',
+            '${rupiah.format(row['data']['amount'])} · mulai ${row['data']['date']}',
           ),
           Text(row['data']['note'] as String),
           Wrap(
@@ -557,7 +581,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         details[w.family ? 'family_agreed' : 'worker_agreed'] == true;
     return panel([
       Text(
-        '${details['title']} Â· ${details['date']}',
+        '${details['title']} · ${details['date']}',
         style: const TextStyle(fontWeight: FontWeight.w800),
       ),
       Text(
@@ -627,7 +651,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Text(
-              '${item['data']['family'] == true ? 'Keluarga' : 'Pekerja'} Â· ${item['data']['note']}',
+              '${item['data']['family'] == true ? 'Keluarga' : 'Pekerja'} · ${item['data']['note']}',
             ),
           ),
         Wrap(
@@ -788,7 +812,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     final screen = Scaffold(
       appBar: AppBar(
         title: Text(
-          w.demo ? 'seruma. Â· demo' : 'seruma.',
+          w.demo ? 'seruma. · demo' : 'seruma.',
           style: const TextStyle(fontWeight: FontWeight.w900),
         ),
         actions: [
