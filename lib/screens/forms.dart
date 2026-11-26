@@ -46,6 +46,16 @@ class _FormState extends State<_Form> {
     }
   }
 
+  List<String> get scheduleNudges {
+    final hours = int.tryParse(values['hours'] as String? ?? '');
+    final rest = int.tryParse(values['rest'] as String? ?? '');
+    if (hours == null || rest == null) return [];
+    return [
+      if (hours > 8 || hours * (7 - rest) > 48) 'Tinjau beban kerja. Pertimbangkan mengurangi jam atau menambah hari istirahat.',
+      if (rest == 0) 'Pertimbangkan menyediakan hari istirahat setiap minggu.',
+    ];
+  }
+
   @override
   Widget build(BuildContext context) => AlertDialog(
     title: Text(widget.title),
@@ -71,7 +81,7 @@ class _FormState extends State<_Form> {
                         OutlinedButton.icon(
                           icon: const Icon(Icons.calendar_today_outlined),
                           label: Text(
-                            '${field.label} · ${state.value ?? 'pilih'}',
+                            '${field.label} Ã‚Â· ${state.value ?? 'pilih'}',
                           ),
                           onPressed: () async {
                             final now = DateTime.now();
@@ -113,12 +123,13 @@ class _FormState extends State<_Form> {
                             ),
                           )
                           .toList(),
-                      onChanged: (value) => values[field.key] = value,
+                      onChanged: (value) =>
+                          setState(() => values[field.key] = value),
                     ),
                   _ => TextFormField(
                     decoration: InputDecoration(labelText: field.label),
                     maxLength: field.key == 'note'
-                        ? 2000
+                        ? (values.containsKey('hours') ? 1900 : 2000)
                         : field.money
                         ? 10
                         : 100,
@@ -143,6 +154,22 @@ class _FormState extends State<_Form> {
                         : raw!.trim(),
                   ),
                 },
+              ),
+            if (scheduleNudges.isNotEmpty)
+              Card(
+                color: const Color(0xffffecb5),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      [
+                        'Kartu Kuning ? saran penjadwalan',
+                        ...scheduleNudges,
+                      ].join('\n'),
+                    ),
+                  ),
+                ),
               ),
           ],
         ),
@@ -185,6 +212,13 @@ class _FormState extends State<_Form> {
                 );
                 return;
               }
+            }
+            if (values['hours'] != null) {
+              final hours = values.remove('hours');
+              final rest = values.remove('rest');
+              values['note'] =
+                  '$hours jam kerja efektif per hari. '
+                  '$rest hari libur per minggu. ${values['note']}';
             }
             Navigator.pop(context, values);
           }

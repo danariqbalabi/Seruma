@@ -246,7 +246,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     for (final row in w.records('leave'))
       panel([
         Text(
-          '${row['data']['date']} · ${label(row['status'])}',
+          '${row['data']['date']} Â· ${label(row['status'])}',
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         Text(row['data']['note'] as String),
@@ -287,7 +287,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900),
           ),
           if (open.isNotEmpty)
-            Text('Berikutnya · ${open.first['data']['title']}'),
+            Text('Berikutnya Â· ${open.first['data']['title']}'),
         ], dark: true),
         Wrap(
           spacing: 8,
@@ -404,7 +404,30 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           'Buat versi baru',
           () => form('Draf kesepakatan', 'agreement', const [
             EntryField('title', 'Lingkup pekerjaan'),
-            EntryField('note', 'Jadwal, istirahat, libur, hak dan kewajiban'),
+            EntryField(
+              'hours',
+              'Jam kerja efektif per hari',
+              options: [
+                '8',
+                '7',
+                '6',
+                '5',
+                '4',
+                '3',
+                '2',
+                '1',
+                '9',
+                '10',
+                '11',
+                '12',
+              ],
+            ),
+            EntryField(
+              'rest',
+              'Hari libur per minggu',
+              options: ['1', '0', '2', '3', '4', '5', '6'],
+            ),
+            EntryField('note', 'Jadwal, waktu istirahat, hak dan kewajiban'),
             amount,
             EntryField('date', 'Mulai kerja', date: true),
             EntryField('birth', 'Tanggal lahir', date: true),
@@ -425,7 +448,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
           ),
           Text(
-            '${rupiah.format(row['data']['amount'])} · mulai ${row['data']['date']}',
+            '${rupiah.format(row['data']['amount'])} Â· mulai ${row['data']['date']}',
           ),
           Text(row['data']['note'] as String),
           Wrap(
@@ -534,7 +557,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         details[w.family ? 'family_agreed' : 'worker_agreed'] == true;
     return panel([
       Text(
-        '${details['title']} · ${details['date']}',
+        '${details['title']} Â· ${details['date']}',
         style: const TextStyle(fontWeight: FontWeight.w800),
       ),
       Text(
@@ -604,7 +627,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Text(
-              '${item['data']['family'] == true ? 'Keluarga' : 'Pekerja'} · ${item['data']['note']}',
+              '${item['data']['family'] == true ? 'Keluarga' : 'Pekerja'} Â· ${item['data']['note']}',
             ),
           ),
         Wrap(
@@ -765,7 +788,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     final screen = Scaffold(
       appBar: AppBar(
         title: Text(
-          w.demo ? 'seruma. · demo' : 'seruma.',
+          w.demo ? 'seruma. Â· demo' : 'seruma.',
           style: const TextStyle(fontWeight: FontWeight.w900),
         ),
         actions: [
