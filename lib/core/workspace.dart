@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -18,11 +19,35 @@ String requestId() {
   return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-4${hex.substring(13, 16)}-8${hex.substring(17, 20)}-${hex.substring(20)}';
 }
 
+const presets = <String, List<String>>{
+  'Rumah tangga umum': [
+    'Rapikan ruang bersama',
+    'Siapkan makan siang',
+    'Cuci peralatan makan',
+  ],
+  'Ada balita': [
+    'Rapikan area bermain',
+    'Siapkan makan siang',
+    'Cuci perlengkapan makan',
+  ],
+  'Rawat lansia': [
+    'Rapikan ruang istirahat',
+    'Siapkan makan siang',
+    'Rapikan peralatan harian',
+  ],
+  'Pulang-pergi harian': [
+    'Bersihkan ruang bersama',
+    'Cuci peralatan makan',
+    'Rapikan perlengkapan kerja',
+  ],
+};
+
 class Workspace extends ChangeNotifier {
   Workspace(this.client, this.prefs);
 
   final SupabaseClient? client;
   final SharedPreferences prefs;
+  final _secureStorage = const FlutterSecureStorage();
   Data data = {};
   bool demo = false;
   bool busy = false;
@@ -55,7 +80,21 @@ class Workspace extends ChangeNotifier {
     cached = false;
     busy = false;
     notifyListeners();
-    if (_owner != null) await refresh();
+    final user = _owner;
+    final generation = _generation;
+    if (user == null) return;
+    try {
+      final raw = await _secureStorage.read(key: 'workspace-v1:$user');
+      if (_generation != generation) return;
+      if (raw != null) {
+        data = (jsonDecode(raw) as Map).cast<String, dynamic>();
+        cached = true;
+        notifyListeners();
+      }
+    } catch (_) {
+      // The online workspace remains available if storage cannot be opened.
+    }
+    if (_generation == generation) await refresh();
   }
 
   void startDemo(bool asFamily) {
@@ -118,6 +157,39 @@ class Workspace extends ChangeNotifier {
     return 'Belum bisa terhubung. Periksa internet lalu coba lagi.';
   }
 
+  Future<void> _cacheWorkspace() async {
+    final user = _owner;
+    if (user == null) return;
+    try {
+      final key = 'workspace-v1:$user';
+      if (data['id'] == null || family || ended) {
+        await _secureStorage.delete(key: key);
+        return;
+      }
+      final cache = {
+        'id': data['id'],
+        'name': data['name'],
+        'family': false,
+        'paired': true,
+        'entries': entries
+            .where(
+              (row) =>
+                  row['kind'] == 'task' ||
+                  (row['kind'] == 'agreement' && row['status'] == 'active'),
+            )
+            .map((row) {
+              final details = Map<String, dynamic>.of(row['data'] as Data)
+                ..remove('birth');
+              return {...row, 'data': details};
+            })
+            .toList(),
+      };
+      await _secureStorage.write(key: key, value: jsonEncode(cache));
+    } catch (_) {
+      // Failing to cache never changes the result of a server action.
+    }
+  }
+
   Future<void> refresh() async {
     if (demo || busy || client == null || _owner == null) return;
     final generation = _generation;
@@ -131,7 +203,8 @@ class Workspace extends ChangeNotifier {
       if (_generation != generation) return;
       data = Map<String, dynamic>.from(result as Map);
       cached = false;
-      for (final item in _outbox) {
+      final pending = _outbox;
+      for (final item in pending) {
         try {
           await client!
               .rpc('seruma_action', params: {'action': 'done', 'payload': item})
@@ -149,12 +222,14 @@ class Workspace extends ChangeNotifier {
         await prefs.setString(_cacheKey!, jsonEncode(remaining));
       }
       if (_generation != generation) return;
-      final updated = await client!
-          .rpc('seruma_snapshot')
-          .timeout(const Duration(seconds: 12));
-      if (_generation == generation) {
+      if (pending.isNotEmpty) {
+        final updated = await client!
+            .rpc('seruma_snapshot')
+            .timeout(const Duration(seconds: 12));
+        if (_generation != generation) return;
         data = Map<String, dynamic>.from(updated as Map);
       }
+      await _cacheWorkspace();
     } catch (e) {
       if (_generation == generation) {
         error = _message(e);
@@ -183,7 +258,12 @@ class Workspace extends ChangeNotifier {
     notifyListeners();
     try {
       final raw = await client!
-          .rpc('seruma_action', params: {'action': action, 'payload': args})
+          .rpc(
+            action == 'preset' ? 'seruma_preset' : 'seruma_action',
+            params: action == 'preset'
+                ? {'payload': args}
+                : {'action': action, 'payload': args},
+          )
           .timeout(const Duration(seconds: 12));
       if (_generation != generation) return false;
       final result = Map<String, dynamic>.from(raw as Map);
@@ -193,6 +273,7 @@ class Workspace extends ChangeNotifier {
       }
       data = result;
       cached = false;
+      await _cacheWorkspace();
       return true;
     } catch (e) {
       if (_generation != generation) return false;
@@ -216,6 +297,21 @@ class Workspace extends ChangeNotifier {
   }
 
   void _local(String action, Data args) {
+    if (action == 'preset') {
+      final tasks = presets[args['preset']]!;
+      for (final (index, title) in tasks.indexed) {
+        final slot = ['Pagi', 'Siang', 'Sore'][index];
+        if (!records('task').any(
+          (row) =>
+              row['data']['title'] == title &&
+              row['data']['date'] == args['date'] &&
+              row['data']['slot'] == slot,
+        )) {
+          _local('task', {'title': title, 'date': args['date'], 'slot': slot});
+        }
+      }
+      return;
+    }
     final rows = entries;
     final now = DateTime.now().toUtc().toIso8601String();
     final row = rows.where((entry) => entry['id'] == args['id']).firstOrNull;

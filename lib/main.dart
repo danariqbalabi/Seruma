@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/design.dart';
 import 'core/workspace.dart';
 import 'screens/home.dart';
+import 'screens/recovery.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -31,6 +32,7 @@ class Seruma extends StatefulWidget {
 class _SerumaState extends State<Seruma> {
   StreamSubscription<AuthState>? subscription;
   bool login = false;
+  bool recovering = false;
 
   @override
   void initState() {
@@ -39,7 +41,15 @@ class _SerumaState extends State<Seruma> {
     if (current == null) return;
     current.addListener(redraw);
     subscription = current.client?.auth.onAuthStateChange.listen(
-      (_) => current.attach(),
+      (state) {
+        if (mounted && state.event == AuthChangeEvent.passwordRecovery) {
+          setState(() => recovering = true);
+        }
+        unawaited(current.attach());
+      },
+      onError: (Object error) {
+        // Requests report authentication failures in workspace or sign-in screens.
+      },
     );
     unawaited(current.attach());
   }
@@ -61,6 +71,11 @@ class _SerumaState extends State<Seruma> {
     final Widget page;
     if (current == null) {
       page = const Welcome();
+    } else if (recovering && current.client != null) {
+      page = PasswordRecovery(
+        auth: current.client!.auth,
+        finish: () => setState(() => recovering = false),
+      );
     } else if (current.demo || current.owner != null) {
       page = Home(
         key: ValueKey(current.demo ? 'demo' : current.owner),
@@ -224,6 +239,7 @@ class _SignInState extends State<SignIn> {
                     try {
                       await client.auth.resetPasswordForEmail(
                         email.text.trim(),
+                        redirectTo: 'id.seruma.app://auth/recovery',
                       );
                       if (mounted) {
                         setState(

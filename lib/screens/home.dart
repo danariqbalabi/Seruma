@@ -314,6 +314,22 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
               ),
             if (!w.ended && w.family)
               button(
+                'Pakai paket tugas',
+                () => form(
+                  'Paket tugas untuk $date',
+                  'preset',
+                  [
+                    EntryField(
+                      'preset',
+                      'Jenis rumah tangga',
+                      options: presets.keys.toList(),
+                    ),
+                  ],
+                  {'date': date},
+                ),
+              ),
+            if (!w.ended && w.family)
+              button(
                 'Tambah tugas',
                 () => form(
                   'Tugas baru',
@@ -642,6 +658,17 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     ],
   );
 
+  Future<void> openHelp(Uri uri) async {
+    try {
+      if (!await launchUrl(uri, mode: LaunchMode.externalApplication) &&
+          mounted) {
+        message('Tautan bantuan belum bisa dibuka.');
+      }
+    } catch (_) {
+      if (mounted) message('Tautan bantuan belum bisa dibuka.');
+    }
+  }
+
   Widget help() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
@@ -654,19 +681,18 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         const Text(
           'Seruma tidak mengirim pemberitahuan ke keluarga saat kamu membuka bantuan. Panggilan atau pesan mengikuti pengaturan HP dan aplikasi yang kamu pakai.',
         ),
-        button('Buka layanan SAPA KemenPPPA', () async {
-          try {
-            if (!await launchUrl(
-                  Uri.https('laporsapa129.kemenpppa.go.id'),
-                  mode: LaunchMode.externalApplication,
-                ) &&
-                mounted) {
-              message('Situs belum bisa dibuka.');
-            }
-          } catch (_) {
-            if (mounted) message('Situs belum bisa dibuka.');
-          }
-        }),
+        const Text(
+          'SAPA 129 mendampingi perempuan dan anak yang mengalami kekerasan.',
+        ),
+        button('Telepon 129', () => openHelp(Uri(scheme: 'tel', path: '129'))),
+        button(
+          'WhatsApp SAPA',
+          () => openHelp(Uri.https('wa.me', '/628111129129')),
+        ),
+        button(
+          'Situs resmi SAPA',
+          () => openHelp(Uri.https('laporsapa129.kemenpppa.go.id')),
+        ),
       ]),
       panel([
         const Text(
@@ -807,6 +833,10 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
                 children: [
                   if (w.busy) const LinearProgressIndicator(),
+                  if (w.cached)
+                    const Text(
+                      'Menampilkan data terakhir. Sambungkan internet untuk memperbarui.',
+                    ),
                   if (w.error != null)
                     Semantics(
                       liveRegion: true,
