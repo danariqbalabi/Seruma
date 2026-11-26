@@ -1,0 +1,863 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_tts/flutter_tts.dart';
+import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../core/design.dart';
+import '../core/workspace.dart';
+import 'documents.dart';
+import 'forms.dart';
+import 'notes.dart';
+
+const when = EntryField('date', 'Tanggal', date: true);
+const note = EntryField('note', 'Keterangan');
+const amount = EntryField('amount', 'Nominal rupiah', money: true);
+final rupiah = NumberFormat.currency(
+  locale: 'id_ID',
+  symbol: 'Rp',
+  decimalDigits: 0,
+);
+
+class Home extends StatefulWidget {
+  const Home({super.key, required this.workspace});
+  final Workspace workspace;
+
+  @override
+  State<Home> createState() => _HomeState();
+}
+
+class _HomeState extends State<Home> with WidgetsBindingObserver {
+  Workspace get w => widget.workspace;
+  final tts = FlutterTts();
+  Timer? timer;
+  int tab = 0;
+  bool large = false;
+  DateTime taskDate = DateTime.now();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    timer = Timer.periodic(const Duration(seconds: 20), (_) {
+      if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed &&
+          (w.family || tab != 2)) {
+        unawaited(w.refresh());
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    timer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    unawaited(tts.stop());
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(w.refresh());
+    if (state != AppLifecycleState.resumed) unawaited(tts.stop());
+  }
+
+  void message(String text) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+
+  Future<void> speak(String text) async {
+    try {
+      if (await tts.isLanguageAvailable('id-ID') != true) {
+        message(
+          'Unduh suara Bahasa Indonesia di pengaturan Text-to-Speech Android.',
+        );
+        return;
+      }
+      await tts.setLanguage('id-ID');
+      await tts.setSpeechRate(0.48);
+      await tts.speak(text);
+    } catch (_) {
+      if (mounted) message('Audio belum bisa diputar.');
+    }
+  }
+
+  Future<void> form(
+    String title,
+    String action,
+    List<EntryField> fields, [
+    Data extra = const {},
+  ]) async {
+    final values = await entryForm(context, title, fields);
+    if (values != null && mounted) await w.act(action, {...values, ...extra});
+  }
+
+  Future<bool> confirm(String title, String body) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(title),
+          content: Text(body),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Lanjut'),
+            ),
+          ],
+        ),
+      ) ??
+      false;
+
+  Widget button(String label, VoidCallback action, {bool primary = false}) =>
+      primary
+      ? FilledButton(onPressed: w.busy ? null : action, child: Text(label))
+      : OutlinedButton(onPressed: w.busy ? null : action, child: Text(label));
+
+  Widget section(String title, [String? subtitle]) => Padding(
+    padding: const EdgeInsets.only(top: 14, bottom: 12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(
+            color: ink,
+            fontWeight: FontWeight.w900,
+            fontSize: 30,
+            height: 1.1,
+          ),
+        ),
+        if (subtitle != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(subtitle),
+          ),
+      ],
+    ),
+  );
+
+  Widget panel(List<Widget> children, {bool dark = false}) => Card(
+    margin: const EdgeInsets.only(bottom: 12),
+    color: dark ? ink : const Color(0xfffffdf8),
+    elevation: 0,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(18),
+      side: const BorderSide(color: Color(0xffe7d8c8)),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: DefaultTextStyle.merge(
+        style: TextStyle(color: dark ? Colors.white : ink),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: children,
+        ),
+      ),
+    ),
+  );
+
+  Widget menu() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      section('Hubungkan akun', 'Pilih cara masuk ke hubungan kerja.'),
+      button(
+        'Buat rumah tangga',
+        () => form('Buat rumah tangga', 'create', const [
+          EntryField('title', 'Nama rumah tangga'),
+        ]),
+        primary: true,
+      ),
+      button(
+        'Gabung dengan kode',
+        () => form('Gabung sebagai pekerja', 'join', const [
+          EntryField('title', 'Kode dari keluarga'),
+        ]),
+      ),
+      button('Keluar', () => w.client!.auth.signOut()),
+    ],
+  );
+
+  Widget dashboard() {
+    final pending = w
+        .records('leave')
+        .where((r) => r['status'] == 'pending')
+        .length;
+    final tasks = w
+        .records('task')
+        .where((r) => r['data']['date'] == dateText(DateTime.now()));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        section('Beranda', w.data['name'] as String?),
+        panel([
+          const Text(
+            'Tugas hari ini',
+            style: TextStyle(fontWeight: FontWeight.w700),
+          ),
+          Text(
+            '${tasks.where((r) => r['status'] == 'done').length} dari ${tasks.length} selesai',
+            style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w900),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            pending == 0
+                ? 'Tidak ada pengajuan izin yang menunggu.'
+                : '$pending pengajuan izin menunggu jawaban.',
+          ),
+        ], dark: true),
+        if (w.data['paired'] != true)
+          panel([
+            const Text(
+              'Undang pekerja',
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+            ),
+            const Text(
+              'Bagikan kode ke orang yang akan bergabung. Kode berlaku 24 jam dan hanya bisa dipakai sekali.',
+            ),
+            if (w.data['invite'] case final String code) ...[
+              SelectableText(
+                code,
+                style: const TextStyle(
+                  fontSize: 30,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 3,
+                ),
+              ),
+              button('Salin kode', () async {
+                await Clipboard.setData(ClipboardData(text: code));
+                if (mounted) message('Kode disalin.');
+              }),
+            ],
+            button('Buat kode undangan', () => w.act('invite'), primary: true),
+          ]),
+        if (!w.ended)
+          button('Buka tugas', () => setState(() => tab = 1), primary: true),
+        section('Pengajuan izin'),
+        ...leaveCards(),
+      ],
+    );
+  }
+
+  List<Widget> leaveCards() => [
+    for (final row in w.records('leave'))
+      panel([
+        Text(
+          '${row['data']['date']} · ${label(row['status'])}',
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
+        Text(row['data']['note'] as String),
+        if (w.family && row['status'] == 'pending' && !w.ended)
+          Wrap(
+            spacing: 8,
+            children: [
+              button(
+                'Setujui izin',
+                () => w.act('approve_leave', {'id': row['id']}),
+              ),
+              button(
+                'Tolak izin',
+                () => w.act('decline_leave', {'id': row['id']}),
+              ),
+            ],
+          ),
+      ]),
+    if (w.records('leave').isEmpty) const Text('Belum ada pengajuan izin.'),
+  ];
+
+  Widget tasks() {
+    final date = dateText(taskDate);
+    final rows = w
+        .records('task')
+        .where((r) => r['data']['date'] == date)
+        .toList();
+    final open = rows
+        .where((r) => r['status'] == 'todo' && !w.queued(r['id'] as String))
+        .toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        section(w.family ? 'Tugas' : 'Hari Ini', w.data['name'] as String?),
+        panel([
+          Text(
+            open.isEmpty ? 'Semua beres' : '${open.length} tugas menunggu',
+            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900),
+          ),
+          if (open.isNotEmpty)
+            Text('Berikutnya · ${open.first['data']['title']}'),
+        ], dark: true),
+        Wrap(
+          spacing: 8,
+          children: [
+            button(date, () async {
+              final selected = await showDatePicker(
+                context: context,
+                initialDate: taskDate,
+                firstDate: DateTime(2020),
+                lastDate: DateTime(DateTime.now().year + 3),
+              );
+              if (selected != null && mounted) {
+                setState(() => taskDate = selected);
+              }
+            }),
+            if (!w.family && rows.isNotEmpty)
+              button(
+                'Dengarkan tugas',
+                () => speak(
+                  rows
+                      .map((r) => '${r['data']['slot']}, ${r['data']['title']}')
+                      .join('. '),
+                ),
+              ),
+            if (!w.ended && w.family)
+              button(
+                'Tambah tugas',
+                () => form(
+                  'Tugas baru',
+                  'task',
+                  const [
+                    EntryField('title', 'Nama tugas'),
+                    EntryField(
+                      'slot',
+                      'Waktu',
+                      options: ['Pagi', 'Siang', 'Sore'],
+                    ),
+                  ],
+                  {'date': date},
+                ),
+                primary: true,
+              ),
+            if (!w.ended && !w.family)
+              button(
+                'Ajukan izin',
+                () => form('Ajukan izin', 'leave', const [
+                  when,
+                  EntryField('note', 'Alasan izin'),
+                ]),
+              ),
+          ],
+        ),
+        if (rows.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 16),
+            child: Text('Belum ada tugas terjadwal.'),
+          ),
+        for (final slot in ['Pagi', 'Siang', 'Sore'])
+          if (rows.any((row) => row['data']['slot'] == slot)) ...[
+            section(slot),
+            for (final row in rows.where((row) => row['data']['slot'] == slot))
+              panel([
+                Text(
+                  row['data']['title'] as String,
+                  style: const TextStyle(
+                    fontSize: 21,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                if (w.queued(row['id'] as String))
+                  const Text('Menunggu dikirim')
+                else if (row['status'] == 'done')
+                  const Text('Selesai')
+                else if (!w.family && !w.ended)
+                  button(
+                    'Tandai selesai',
+                    () => w.act('done', {'id': row['id']}),
+                    primary: true,
+                  )
+                else
+                  const Text('Belum selesai'),
+              ]),
+          ],
+        if (!w.family) ...[section('Izin saya'), ...leaveCards()],
+      ],
+    );
+  }
+
+  Widget agreements() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      section(
+        'Kesepakatan',
+        'Lingkup dan aturan kerja yang disetujui bersama.',
+      ),
+      if (w.family && !w.ended)
+        button(
+          'Buat versi baru',
+          () => form('Draf kesepakatan', 'agreement', const [
+            EntryField('title', 'Lingkup pekerjaan'),
+            EntryField('note', 'Jadwal, istirahat, libur, hak dan kewajiban'),
+            amount,
+            EntryField('date', 'Mulai kerja', date: true),
+            EntryField('birth', 'Tanggal lahir', date: true),
+          ]),
+          primary: true,
+        ),
+      for (final row
+          in w
+              .records('agreement')
+              .where((r) => w.family || r['status'] != 'draft'))
+        panel([
+          Text(
+            label(row['status']),
+            style: const TextStyle(color: coral, fontWeight: FontWeight.bold),
+          ),
+          Text(
+            row['data']['title'] as String,
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+          ),
+          Text(
+            '${rupiah.format(row['data']['amount'])} · mulai ${row['data']['date']}',
+          ),
+          Text(row['data']['note'] as String),
+          Wrap(
+            spacing: 8,
+            children: [
+              button(
+                'Dengarkan',
+                () => speak(
+                  '${row['data']['title']}. Upah ${row['data']['amount']} rupiah. ${row['data']['note']}',
+                ),
+              ),
+              if (['active', 'superseded'].contains(row['status']))
+                button('Bagikan PDF', () => exportDocument(context, w, row)),
+              if (w.family &&
+                  row['status'] == 'draft' &&
+                  w.data['paired'] == true &&
+                  !w.ended)
+                button(
+                  'Kirim untuk ditinjau',
+                  () => w.act('submit_agreement', {'id': row['id']}),
+                  primary: true,
+                ),
+              if (!w.family && row['status'] == 'pending' && !w.ended) ...[
+                button(
+                  'Minta revisi',
+                  () => w.act('revise_agreement', {'id': row['id']}),
+                ),
+                button('Setujui isi', () async {
+                  if (await confirm(
+                    'Setujui kesepakatan?',
+                    'Versi ini menjadi kesepakatan aktif bagi kedua pihak.',
+                  )) {
+                    await w.act('accept_agreement', {'id': row['id']});
+                  }
+                }),
+              ],
+            ],
+          ),
+        ]),
+      if (w
+          .records('agreement')
+          .where((r) => w.family || r['status'] != 'draft')
+          .isEmpty)
+        const Text('Belum ada kesepakatan untuk ditinjau.'),
+    ],
+  );
+
+  Widget payments() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      section(
+        w.family ? 'Upah' : 'Upah & Hak',
+        'Lihat rincian pembayaran dan jawaban kedua pihak.',
+      ),
+      if (w.family && w.data['paired'] == true && !w.ended)
+        button(
+          'Catat pembayaran',
+          () => form('Catat pembayaran', 'payment', const [
+            EntryField(
+              'title',
+              'Jenis pembayaran',
+              options: ['Gaji', 'THR', 'Penyesuaian'],
+            ),
+            when,
+            amount,
+            EntryField('note', 'Metode dan rincian'),
+          ]),
+          primary: true,
+        ),
+      if (!w.family)
+        button(
+          'Buka kesepakatan kerja',
+          () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => AnimatedBuilder(
+                animation: w,
+                builder: (_, _) => Scaffold(
+                  appBar: AppBar(title: const Text('Kesepakatan kerja')),
+                  body: ListView(
+                    padding: const EdgeInsets.all(20),
+                    children: [agreements()],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      if (w.records('payment').isEmpty)
+        const Text('Belum ada pembayaran tercatat.'),
+      for (final row in w.records('payment')) paymentCard(row),
+    ],
+  );
+
+  Widget paymentCard(Data row) {
+    final details = row['data'] as Data;
+    final messages = w
+        .records('message')
+        .where((r) => r['data']['payment'] == row['id'])
+        .toList()
+        .reversed;
+    final origin = DateTime.tryParse(details['discussion_at'] as String? ?? '');
+    final days = origin == null
+        ? null
+        : DateTime.now().difference(origin).inDays.clamp(0, 36500);
+    final agreed =
+        details[w.family ? 'family_agreed' : 'worker_agreed'] == true;
+    return panel([
+      Text(
+        '${details['title']} · ${details['date']}',
+        style: const TextStyle(fontWeight: FontWeight.w800),
+      ),
+      Text(
+        rupiah.format(details['amount']),
+        style: const TextStyle(
+          fontSize: 34,
+          fontWeight: FontWeight.w900,
+          color: ink,
+        ),
+      ),
+      Text(details['note'] as String),
+      Text(
+        label(row['status']),
+        style: const TextStyle(color: coral, fontWeight: FontWeight.bold),
+      ),
+      if (!w.family)
+        button(
+          'Dengarkan rincian',
+          () => speak(
+            '${details['title']}, ${details['amount']} rupiah. ${details['note']}. ${label(row['status'])}',
+          ),
+        ),
+      if (!w.family && row['status'] == 'recorded' && !w.ended)
+        Wrap(
+          spacing: 8,
+          children: [
+            button('Sudah terima', () async {
+              if (await confirm(
+                'Konfirmasi penerimaan?',
+                'Pastikan uang sudah diterima dan nominalnya sesuai.',
+              )) {
+                await w.act('confirm_payment', {'id': row['id']});
+              }
+            }),
+            button(
+              'Belum sesuai',
+              () => form(
+                'Apa yang belum sesuai?',
+                'dispute_payment',
+                const [
+                  EntryField(
+                    'note',
+                    'Alasan',
+                    options: [
+                      'Uang belum diterima',
+                      'Nominal belum sesuai',
+                      'Perhitungan belum sesuai',
+                      'Lainnya',
+                    ],
+                  ),
+                ],
+                {'id': row['id']},
+              ),
+            ),
+          ],
+        ),
+      if (['discussion', 'resolved'].contains(row['status'])) ...[
+        const Divider(),
+        Text(details['reason'] as String? ?? ''),
+        if (days != null && row['status'] == 'discussion')
+          Text(
+            days >= 7
+                ? 'Sudah lewat 7 hari sejak permintaan pembahasan.'
+                : 'Hari ke-${days + 1} sejak permintaan pembahasan.',
+          ),
+        for (final item in messages)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Text(
+              '${item['data']['family'] == true ? 'Keluarga' : 'Pekerja'} · ${item['data']['note']}',
+            ),
+          ),
+        Wrap(
+          spacing: 8,
+          children: [
+            if (!w.ended && row['status'] == 'discussion') ...[
+              button(
+                'Tulis pesan',
+                () => form(
+                  'Tulis pesan',
+                  'message',
+                  const [EntryField('note', 'Isi pesan')],
+                  {'id': row['id']},
+                ),
+              ),
+              if (!agreed && messages.isNotEmpty)
+                button(
+                  'Setuju dengan hasil',
+                  () => w.act('resolve', {'id': row['id']}),
+                ),
+              if (agreed)
+                const Padding(
+                  padding: EdgeInsets.all(10),
+                  child: Text('Menunggu persetujuan pihak lain'),
+                ),
+            ],
+            button(
+              'Bagikan kronologi',
+              () => exportDocument(context, w, row, messages.toList()),
+            ),
+          ],
+        ),
+      ],
+    ]);
+  }
+
+  Widget settings() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      section('Profil', w.data['name'] as String?),
+      if (!w.demo && w.data['paired'] == true && !w.ended)
+        button('Akhiri hubungan kerja', () async {
+          if (await confirm(
+            'Akhiri hubungan kerja?',
+            'Kedua akun tetap bisa melihat riwayat. Tugas dan pembayaran baru ditutup.',
+          )) {
+            await w.act('end');
+          }
+        }),
+      if (!w.demo) button('Keluar', () => w.client!.auth.signOut()),
+    ],
+  );
+
+  Widget help() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      section('Bantuan'),
+      panel([
+        const Text(
+          'Perlu dukungan?',
+          style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
+        ),
+        const Text(
+          'Seruma tidak mengirim pemberitahuan ke keluarga saat kamu membuka bantuan. Panggilan atau pesan mengikuti pengaturan HP dan aplikasi yang kamu pakai.',
+        ),
+        button('Buka layanan SAPA KemenPPPA', () async {
+          try {
+            if (!await launchUrl(
+                  Uri.https('laporsapa129.kemenpppa.go.id'),
+                  mode: LaunchMode.externalApplication,
+                ) &&
+                mounted) {
+              message('Situs belum bisa dibuka.');
+            }
+          } catch (_) {
+            if (mounted) message('Situs belum bisa dibuka.');
+          }
+        }),
+      ]),
+      panel([
+        const Text(
+          'Jam kerja dan istirahat',
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+        ),
+        const Text(
+          'Periksa jadwal dan waktu istirahat di kesepakatan kerja. Ajukan perubahan bila jadwal perlu dibahas bersama.',
+        ),
+        button(
+          'Dengarkan',
+          () => speak(
+            'Periksa jadwal dan waktu istirahat di kesepakatan kerja. Ajukan perubahan bila perlu dibahas bersama.',
+          ),
+        ),
+      ]),
+      if (!w.demo && !w.ended)
+        button('Akhiri hubungan kerja', () async {
+          if (await confirm(
+            'Akhiri hubungan kerja?',
+            'Kedua akun tetap bisa melihat riwayat. Tugas dan pembayaran baru ditutup.',
+          )) {
+            await w.act('end');
+          }
+        }),
+      if (!w.demo) button('Keluar', () => w.client!.auth.signOut()),
+    ],
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final linked = w.data['id'] != null;
+    final isFamily = w.family;
+    final titles = isFamily
+        ? ['Beranda', 'Tugas', 'Kesepakatan', 'Upah', 'Profil']
+        : ['Hari Ini', 'Upah & Hak', 'Catatanku', 'Bantuan'];
+    final icons = isFamily
+        ? [
+            Icons.home_outlined,
+            Icons.checklist,
+            Icons.handshake_outlined,
+            Icons.payments_outlined,
+            Icons.person_outline,
+          ]
+        : [
+            Icons.wb_sunny_outlined,
+            Icons.payments_outlined,
+            Icons.lock_outline,
+            Icons.support_outlined,
+          ];
+    final content = !linked
+        ? (w.busy ? const SizedBox.shrink() : menu())
+        : isFamily
+        ? switch (tab) {
+            1 => tasks(),
+            2 => agreements(),
+            3 => payments(),
+            4 => settings(),
+            _ => dashboard(),
+          }
+        : switch (tab) {
+            1 => payments(),
+            2 => Notes(
+              key: ValueKey(w.demo ? 'demo' : w.owner),
+              owner: w.demo ? null : w.owner,
+            ),
+            3 => help(),
+            _ => tasks(),
+          };
+    final screen = Scaffold(
+      appBar: AppBar(
+        title: Text(
+          w.demo ? 'seruma. · demo' : 'seruma.',
+          style: const TextStyle(fontWeight: FontWeight.w900),
+        ),
+        actions: [
+          if (w.demo)
+            PopupMenuButton<String>(
+              tooltip: 'Menu demo',
+              onSelected: (value) {
+                if (value == 'exit') {
+                  w.stopDemo();
+                } else {
+                  setState(() => tab = 0);
+                  w.startDemo(!w.family);
+                }
+              },
+              itemBuilder: (_) => [
+                PopupMenuItem(
+                  value: 'switch',
+                  child: Text(
+                    w.family
+                        ? 'Lihat sebagai pekerja'
+                        : 'Lihat sebagai keluarga',
+                  ),
+                ),
+                const PopupMenuItem(
+                  value: 'exit',
+                  child: Text('Keluar dari demo'),
+                ),
+              ],
+            )
+          else
+            IconButton(
+              onPressed: w.busy ? null : w.refresh,
+              tooltip: 'Muat ulang',
+              icon: const Icon(Icons.refresh),
+            ),
+          IconButton(
+            onPressed: () => setState(() => large = !large),
+            tooltip: 'Ubah ukuran teks',
+            icon: const Icon(Icons.text_fields),
+          ),
+        ],
+      ),
+      bottomNavigationBar: linked
+          ? NavigationBar(
+              selectedIndex: tab,
+              onDestinationSelected: (index) {
+                unawaited(tts.stop());
+                setState(() => tab = index);
+              },
+              destinations: [
+                for (var i = 0; i < titles.length; i++)
+                  NavigationDestination(icon: Icon(icons[i]), label: titles[i]),
+              ],
+            )
+          : null,
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 620),
+            child: RefreshIndicator(
+              onRefresh: w.refresh,
+              child: ListView(
+                key: ValueKey('$isFamily:$tab'),
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+                children: [
+                  if (w.busy) const LinearProgressIndicator(),
+                  if (w.error != null)
+                    Semantics(
+                      liveRegion: true,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Text(
+                          w.error!,
+                          style: const TextStyle(color: coral),
+                        ),
+                      ),
+                    ),
+                  if (w.ended)
+                    const Text(
+                      'Hubungan kerja selesai. Riwayat tersedia untuk dibaca.',
+                    ),
+                  content,
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    return large
+        ? MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: TextScaler.linear(
+                (MediaQuery.textScalerOf(context).scale(1) * 1.25).clamp(
+                  1.0,
+                  4.0,
+                ),
+              ),
+            ),
+            child: screen,
+          )
+        : screen;
+  }
+}
+
+String label(Object? status) =>
+    const {
+      'draft': 'Draf',
+      'pending': 'Menunggu jawaban',
+      'active': 'Aktif',
+      'revised': 'Perlu revisi',
+      'superseded': 'Versi terdahulu',
+      'recorded': 'Menunggu konfirmasi',
+      'confirmed': 'Sudah diterima',
+      'discussion': 'Perlu diskusi',
+      'resolved': 'Hasil disepakati',
+      'approved': 'Disetujui',
+      'declined': 'Ditolak',
+    }[status] ??
+    'Status belum tersedia';
