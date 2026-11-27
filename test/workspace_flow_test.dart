@@ -28,4 +28,34 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     workspace.dispose();
   });
+  testWidgets('semua tab keluarga dan pekerja terbuka di layar 390 dp', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    SharedPreferences.setMockInitialValues({});
+    final workspace = Workspace(null, await SharedPreferences.getInstance());
+    await tester.pumpWidget(Seruma(workspace: workspace));
+    final demo = find.text('Demo keluarga');
+    await tester.ensureVisible(demo);
+    await tester.tap(demo);
+    await tester.pumpAndSettle();
+    for (final family in [true, false]) {
+      if (!family) {
+        await tester.tap(find.byTooltip('Menu demo'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Lihat sebagai pekerja'));
+        await tester.pumpAndSettle();
+      }
+      for (var i = 0; i < (family ? 5 : 4); i++) {
+        await tester.tap(find.byType(NavigationDestination).at(i));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
+    workspace.dispose();
+  });
 }

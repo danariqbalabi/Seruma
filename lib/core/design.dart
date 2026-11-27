@@ -1,15 +1,29 @@
 import 'package:flutter/material.dart';
 
-const ink = Color(0xff232439);
-const cream = Color(0xfffff7e9);
-const coral = Color(0xffa93f2c);
+const ink = Color(0xff1e3a55);
+const cream = Color(0xfff4f7fa);
+const coral = Color(0xffb42318);
 
 ThemeData serumaTheme() => ThemeData(
-  colorScheme: ColorScheme.fromSeed(seedColor: coral, surface: cream),
+  fontFamily: 'Plus Jakarta Sans',
+  colorScheme:
+      ColorScheme.fromSeed(
+        seedColor: const Color(0xff1f6fb8),
+        surface: Colors.white,
+      ).copyWith(
+        primary: const Color(0xff1f6fb8),
+        secondary: const Color(0xff138074),
+        onSurface: ink,
+        error: coral,
+      ),
+  navigationBarTheme: const NavigationBarThemeData(
+    backgroundColor: Colors.white,
+    indicatorColor: Color(0xffe6f1fb),
+  ),
   scaffoldBackgroundColor: cream,
   appBarTheme: const AppBarTheme(backgroundColor: cream, foregroundColor: ink),
   filledButtonTheme: FilledButtonThemeData(
-    style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+    style: FilledButton.styleFrom(minimumSize: const Size(0, 54)),
   ),
   outlinedButtonTheme: OutlinedButtonThemeData(
     style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),

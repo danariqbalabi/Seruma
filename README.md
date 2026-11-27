@@ -41,8 +41,12 @@ flutter build apk --release --split-per-abi --dart-define=SUPABASE_URL=https://P
 
 Periksa tanda tangan APK dengan `apksigner verify --print-certs`, lalu uji instalasi dan pembaruan di perangkat. Build debug digunakan untuk demo internal.
 
-## Status pilot
+## Status fitur
 
-Implementasi awal mencakup akun email, pairing, paket awal dan tugas per tanggal, izin, kesepakatan dengan versi dan Kartu Kuning untuk jadwal, catatan upah, diskusi dua pihak, ekspor PDF lokal dan SHA-256 berkas, Catatanku lokal ber-PIN, TTS, teks besar, dan cache luring untuk tugas dan kesepakatan aktif pekerja. Teks luring menandai data terakhir yang diterima. Muat ulang setelah koneksi pulih untuk mengirim centang tugas yang tertunda. Beberapa integrasi masih memerlukan verifikasi perangkat dan konfigurasi server.
+Satu akun dapat memiliki satu hubungan kerja aktif dan membaca arsip hubungan sebelumnya. Keluarga membuat undangan enam karakter, memilih paket tugas, menjadwalkan tugas berulang, dan menyusun kesepakatan empat langkah. Pekerja dapat menyelesaikan tugas, menyertakan foto, dan menanggapi usulan perubahan tanggal izin.
 
-Pekerjaan sebelum pilot mencakup verifikasi di dua perangkat, backup dan pemulihan database, retensi dan penghapusan data, audit aksesibilitas, serta APK yang ditandatangani dengan kunci tim. Lingkup PRD yang perlu dilanjutkan mencakup pengulangan tugas, unggahan bukti dengan retensi, kalkulator hak dan tambahan peringatan hak, dokumen dengan QR dan validasi server, serta notifikasi. Versi ini membatasi satu hubungan kerja per akun, termasuk arsip setelah hubungan berakhir.
+Kasbon memerlukan persetujuan pekerja sebelum dipotong dari pembayaran. Riwayat mencatat gaji kotor, potongan dan gaji bersih. Kedua pihak dapat memeriksa estimasi THR dan iuran BPU serta membahas perbedaan pembayaran.
+
+PDF akun nyata memuat QR dan kode SHA-256 rekaman server. Pilih **Cocokkan dokumen** di Profil atau Bantuan untuk membandingkan isinya. Sidik jari berkas PDF ditampilkan secara terpisah. Pesan pengantar RT/RW dan lampiran PDF dibagikan melalui dua tindakan. Catatanku memakai PIN enam angka dan penyimpanan lokal terenkripsi.
+
+Foto tugas tidak dapat diakses setelah tujuh hari. Jika pg_cron tersedia, migration menjadwalkan penghapusan setiap lima menit. Pada instalasi tanpa pg_cron, jalankan fungsi pemeliharaan `private.purge_expired_proofs()` secara berkala.
