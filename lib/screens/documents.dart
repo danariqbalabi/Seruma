@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pdf;
 import 'package:printing/printing.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/workspace.dart';
 
@@ -15,12 +16,27 @@ Future<void> exportDocument(
   List<Data> messages = const [],
 ]) async {
   try {
+    String? registration;
+    String? issuedAt;
+    var name = workspace.data['name'];
+    if (!workspace.demo) {
+      final issued = await workspace.client!.rpc(
+        'seruma_document',
+        params: {'entry': entry['id']},
+      );
+      final snapshot = issued['snapshot'] as Data;
+      entry = snapshot['entry'] as Data;
+      name = snapshot['name'];
+      messages = (snapshot['messages'] as List).cast<Data>();
+      registration = issued['code'] as String;
+      issuedAt = snapshot['generated_at'] as String;
+    }
     final details = entry['data'] as Data;
     final title = entry['kind'] == 'agreement'
         ? 'Kesepakatan kerja'
         : 'Kronologi pembayaran';
     final lines = <String>[
-      'Rumah tangga: ${workspace.data['name']}',
+      'Rumah tangga: $name',
       'Referensi: ${entry['id']}',
       'Tanggal: ${details['date']}',
       'Lingkup / jenis: ${details['title']}',
@@ -30,6 +46,11 @@ Future<void> exportDocument(
         'Potongan kasbon disetujui: Rp${details['deduction']}',
         'Gaji bersih: Rp${details['amount']}',
       ],
+      if (issuedAt != null) ...[
+        'Dokumen diterbitkan (UTC): $issuedAt',
+        'Waktu WIB: ${DateTime.parse(issuedAt).toUtc().add(const Duration(hours: 7)).toIso8601String().substring(0, 19).replaceFirst('T', ' ')}',
+      ],
+      'Status: ${entry['status']}',
       'Rincian: ${details['note']}',
       if (details['submitted_at'] != null)
         'Dikirim keluarga (UTC): ${details['submitted_at']}',
@@ -47,9 +68,22 @@ Future<void> exportDocument(
     doc.addPage(
       pdf.MultiPage(
         pageFormat: PdfPageFormat.a4,
+        footer: registration == null
+            ? null
+            : (_) => pdf.Text(
+                'SHA-256 rekaman: $registration',
+                style: const pdf.TextStyle(fontSize: 8),
+              ),
         build: (_) => [
           pdf.Header(level: 0, text: workspace.demo ? '$title - DEMO' : title),
           for (final line in lines) pdf.Paragraph(text: line),
+          if (registration != null)
+            pdf.BarcodeWidget(
+              barcode: pdf.Barcode.qrCode(),
+              data: registration,
+              width: 72,
+              height: 72,
+            ),
           pdf.Paragraph(text: 'Rekaman pendukung musyawarah.'),
         ],
       ),
@@ -69,6 +103,10 @@ Future<void> exportDocument(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (registration != null) ...[
+              const Text('Kode verifikasi rekaman Seruma'),
+              SelectableText(registration),
+            ],
             const Text('Sidik jari SHA-256 berkas ini'),
             const SizedBox(height: 8),
             SelectableText(code),
@@ -83,6 +121,29 @@ Future<void> exportDocument(
             onPressed: () => Navigator.pop(ctx),
             child: const Text('Tutup'),
           ),
+          if (registration != null)
+            TextButton(
+              child: const Text('Pesan untuk RT/RW'),
+              onPressed: () async {
+                final text =
+                    'Yth. Bapak/Ibu pengurus RT/RW, kami dari $name ingin menyampaikan $title. PDF akan kami lampirkan terpisah. Kode rekaman Seruma: $registration. Terima kasih.';
+                try {
+                  if (await launchUrl(
+                    Uri.https('wa.me', '/', {'text': text}),
+                    mode: LaunchMode.externalApplication,
+                  )) {
+                    return;
+                  }
+                } catch (_) {}
+                if (ctx.mounted) {
+                  ScaffoldMessenger.of(ctx).showSnackBar(
+                    const SnackBar(
+                      content: Text('WhatsApp belum bisa dibuka.'),
+                    ),
+                  );
+                }
+              },
+            ),
           FilledButton(
             onPressed: () async {
               try {

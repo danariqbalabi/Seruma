@@ -54,6 +54,33 @@ class _AgreementWizardState extends State<AgreementWizard> {
     }
   }
 
+  Widget definition(String term, String explanation) => Align(
+    alignment: Alignment.centerLeft,
+    child: TextButton(
+      child: Text(
+        term,
+        style: const TextStyle(decoration: TextDecoration.underline),
+      ),
+      onPressed: () => showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        useSafeArea: true,
+        builder: (_) => Padding(
+          padding: const EdgeInsets.fromLTRB(24, 4, 24, 32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(term, style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 12),
+              Text(explanation),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+
   Widget number(
     String name,
     int current,
@@ -197,6 +224,11 @@ class _AgreementWizardState extends State<AgreementWizard> {
               ),
             ),
           if (step == 2) ...[
+            definition(
+              'Jam kerja efektif',
+              'Waktu yang dipakai untuk bekerja. Hitung waktu istirahat secara terpisah.',
+            ),
+            Text('Total ${hours * (7 - rest)} jam kerja per minggu'),
             number(
               'Jam kerja efektif per hari',
               hours,
@@ -222,6 +254,10 @@ class _AgreementWizardState extends State<AgreementWizard> {
             ),
           ],
           if (step == 3) ...[
+            definition(
+              'THR keagamaan',
+              'Tunjangan hari raya adalah pembayaran untuk hari raya keagamaan. Periksa nominal dan tanggal pembayarannya bersama.',
+            ),
             toggle('THR keagamaan direncanakan', thr, (v) => thr = v),
             toggle(
               'Jaminan sosial direncanakan',

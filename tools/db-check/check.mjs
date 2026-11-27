@@ -23,6 +23,8 @@ await db.exec(await readFile(new URL('../../supabase/migrations/202611270004_agr
 await db.exec(await readFile(new URL('../../supabase/migrations/202611270005_task_series.sql', import.meta.url), 'utf8'));
 await db.exec(await readFile(new URL('../../supabase/migrations/202611270006_relationship_history.sql', import.meta.url), 'utf8'));
 await db.exec(await readFile(new URL('../../supabase/migrations/202611270007_proofs.sql', import.meta.url), 'utf8'));
+await db.exec(await readFile(new URL('../../supabase/migrations/202611270008_document_audit.sql', import.meta.url), 'utf8'));
+await db.exec(await readFile(new URL('../../supabase/migrations/202611270009_invite.sql', import.meta.url), 'utf8'));
 await db.exec('set role authenticated');
 async function as(user) { await db.query("select set_config('request.jwt.claim.sub',$1,false)", [user]); }
 async function action(name, payload = {}) {
@@ -32,6 +34,7 @@ async function snapshot() { return (await db.query('select public.seruma_snapsho
 await as(family);
 await action('create', {title:'Rumah uji'});
 const code = (await action('invite')).invite;
+assert.match(code,/^[A-Z2-9]{6}$/);
 await as(worker);
 assert.ok((await action('join', {title:'00000000'})).error);
 assert.equal((await action('join', {title:code})).family, false);
@@ -115,6 +118,16 @@ await as(family);
 await action('end');
 await assert.rejects(action('task',taskPayload), /tidak aktif/);
 assert.ok((await snapshot()).ended);
+const issued=(await db.query('select public.seruma_document($1) as d',[payment.id])).rows[0].d;
+assert.match(issued.code,/^[0-9a-f]{64}$/);
+assert.equal(issued.snapshot.messages.length,1);
+async function verify(){return (await db.query('select public.seruma_verify($1) as d',[issued.code])).rows[0].d;}
+await as(worker);
+assert.deepEqual(await verify(),issued.snapshot);
+await as(other);
+assert.equal(await verify(),null);
+await assert.rejects(db.query('select public.seruma_document($1)',[payment.id]));
+await as(family);
 const oldId=(await snapshot()).id;
 const replacement=await action('create',{title:'Rumah baru'});
 assert.notEqual(replacement.id,oldId);

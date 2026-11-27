@@ -43,6 +43,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    large = w.prefs.getBool("large-text") ?? false;
     WidgetsBinding.instance.addObserver(this);
     timer = Timer.periodic(const Duration(seconds: 20), (_) {
       if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed &&
@@ -145,13 +146,27 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
 
   Widget panel(List<Widget> children, {bool dark = false}) => Card(
     margin: const EdgeInsets.only(bottom: 12),
-    color: dark ? ink : const Color(0xfffffdf8),
+    clipBehavior: Clip.antiAlias,
+    color: Colors.white,
     elevation: 0,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(18),
-      side: const BorderSide(color: Color(0xffe7d8c8)),
+      side: const BorderSide(color: Color(0xffe6eef6)),
     ),
-    child: Padding(
+    child: Container(
+      decoration: dark
+          ? const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color(0xff1f6fb8),
+                  Color(0xff1a7499),
+                  Color(0xff157a7a),
+                ],
+              ),
+            )
+          : null,
       padding: const EdgeInsets.all(16),
       child: DefaultTextStyle.merge(
         style: TextStyle(color: dark ? Colors.white : ink),
@@ -185,6 +200,17 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   );
 
   Widget dashboard() {
+    final today = DateTime.now();
+    final active = w
+        .records('agreement')
+        .where((row) => row['status'] == 'active')
+        .firstOrNull;
+    final payments = w.records('payment');
+    bool recorded(String type, String prefix) => payments.any(
+      (row) =>
+          row['data']['title'] == type &&
+          (row['data']['date'] as String? ?? '').startsWith(prefix),
+    );
     final pending = w
         .records('leave')
         .where((r) => r['status'] == 'pending')
@@ -212,7 +238,25 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                 : '$pending pengajuan izin menunggu jawaban.',
           ),
         ], dark: true),
-        if (w.data['paired'] != true)
+        if (active != null && !w.ended)
+          panel([
+            const Text(
+              'Pengingat upah',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
+            ),
+            Text(
+              recorded('Gaji', dateText(today).substring(0, 7))
+                  ? 'Gaji bulan ini sudah dicatat.'
+                  : 'Belum ada catatan gaji bulan ini.',
+            ),
+            Text(
+              recorded('THR', today.year.toString())
+                  ? 'THR tahun ini sudah dicatat.'
+                  : 'Periksa rencana pembayaran THR tahun ini.',
+            ),
+            button('Lihat upah', () => setState(() => tab = 3)),
+          ]),
+        if (w.data['paired'] != true && !w.ended)
           panel([
             const Text(
               'Undang pekerja',
@@ -861,7 +905,55 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     }
   }
 
+  Future<void> verifyDocument() async {
+    final form = await entryForm(context, 'Cocokkan dokumen', const [
+      EntryField('code', 'Kode SHA-256 dari PDF atau QR'),
+    ]);
+    if (form == null || !mounted) return;
+    try {
+      final result = await w.client!.rpc(
+        'seruma_verify',
+        params: {'code': form['code']},
+      );
+      if (!mounted) return;
+      if (result == null) {
+        message('Kode tidak ditemukan pada hubungan kerja kamu.');
+        return;
+      }
+      final entry = result['entry'] as Data;
+      final d = entry['data'] as Data;
+      final lines = [
+        result['name'],
+        d['title'],
+        d['date'],
+        rupiah.format(d['amount']),
+        d['note'],
+        label(entry['status']),
+        'Terbit (UTC): ${result['generated_at']}',
+        for (final m in result['messages'])
+          '${m['created_at']} | ${m['data']['note']}',
+      ];
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Rekaman asli'),
+          scrollable: true,
+          content: SelectableText(lines.whereType<String>().join('\n')),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Tutup'),
+            ),
+          ],
+        ),
+      );
+    } catch (_) {
+      if (mounted) message('Kode belum bisa diperiksa. Coba lagi.');
+    }
+  }
+
   List<Widget> relationshipActions() => [
+    if (!w.demo) button('Cocokkan dokumen', verifyDocument),
     if (!w.demo) button('Arsip hubungan kerja', archives),
     if (!w.demo && w.ended) ...[
       button(
@@ -908,10 +1000,60 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     }
   }
 
+  String? demoContact;
+  String get contactKey => 'trusted-contact:${w.owner}';
+  String? get trustedContact =>
+      w.demo ? demoContact : w.prefs.getString(contactKey);
+
+  Future<void> editContact() async {
+    final result = await entryForm(context, 'Kontak tepercaya', const [
+      EntryField('phone', 'Nomor telepon'),
+    ]);
+    if (result == null || !mounted) return;
+    final phone = (result['phone'] as String).replaceAll(RegExp(r'[ ()-]'), '');
+    if (!RegExp(r'^\+?[0-9]{7,15}$').hasMatch(phone)) {
+      message('Masukkan nomor telepon 7 sampai 15 angka.');
+      return;
+    }
+    if (w.demo) {
+      demoContact = phone;
+    } else {
+      await w.prefs.setString(contactKey, phone);
+    }
+    if (mounted) setState(() {});
+  }
+
   Widget help() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       section('Bantuan'),
+      panel([
+        const Text(
+          'Kontak tepercaya',
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+        ),
+        if (trustedContact case final String phone) ...[
+          button(
+            'Telepon $phone',
+            () => openHelp(Uri(scheme: 'tel', path: phone)),
+          ),
+          button('Hapus nomor', () async {
+            if (w.demo) {
+              demoContact = null;
+            } else {
+              await w.prefs.remove(contactKey);
+            }
+            if (mounted) setState(() {});
+          }),
+        ],
+        button(
+          trustedContact == null ? 'Tambahkan nomor' : 'Ubah nomor',
+          editContact,
+        ),
+        const Text(
+          'Nomor disimpan di HP ini dan hanya muncul di tab Bantuan pekerja.',
+        ),
+      ]),
       ...relationshipActions(),
       panel([
         const Text(
@@ -923,6 +1065,18 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         ),
         const Text(
           'SAPA 129 mendampingi perempuan dan anak yang mengalami kekerasan.',
+        ),
+        button(
+          'Telepon YLBHI',
+          () => openHelp(Uri(scheme: 'tel', path: '0213929840')),
+        ),
+        button(
+          'Cari kantor LBH',
+          () => openHelp(Uri.https('ylbhi.or.id', '/kontak/')),
+        ),
+        button(
+          'Hubungi JALA PRT',
+          () => openHelp(Uri.https('www.instagram.com', '/jalaprt/')),
         ),
         button('Telepon 129', () => openHelp(Uri(scheme: 'tel', path: '129'))),
         button(
@@ -1042,7 +1196,10 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
               icon: const Icon(Icons.refresh),
             ),
           IconButton(
-            onPressed: () => setState(() => large = !large),
+            onPressed: () async {
+              setState(() => large = !large);
+              await w.prefs.setBool("large-text", large);
+            },
             tooltip: 'Ubah ukuran teks',
             icon: const Icon(Icons.text_fields),
           ),
