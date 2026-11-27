@@ -18,6 +18,9 @@ insert into auth.users values ('${family}'),('${worker}'),('${other}');
 await db.exec(await readFile(new URL('../../supabase/migrations/202611260001_core.sql', import.meta.url), 'utf8'));
 await db.exec(await readFile(new URL('../../supabase/migrations/202611270001_task_presets.sql', import.meta.url), 'utf8'));
 await db.exec(await readFile(new URL('../../supabase/migrations/202611270002_decision_timestamps.sql', import.meta.url), 'utf8'));
+await db.exec(await readFile(new URL('../../supabase/migrations/202611270003_advances_leave.sql', import.meta.url), 'utf8'));
+await db.exec(await readFile(new URL('../../supabase/migrations/202611270004_agreement_terms.sql', import.meta.url), 'utf8'));
+await db.exec(await readFile(new URL('../../supabase/migrations/202611270005_task_series.sql', import.meta.url), 'utf8'));
 await db.exec('set role authenticated');
 async function as(user) { await db.query("select set_config('request.jwt.claim.sub',$1,false)", [user]); }
 async function action(name, payload = {}) {
@@ -39,9 +42,12 @@ const taskPayload = {title:'Siapkan makan',date:'2026-11-27',slot:'Siang',reques
 const task = (await action('task',taskPayload)).entries[0];
 assert.equal((await action('task',taskPayload)).entries.length, 1);
 await assert.rejects(action('done',{id:task.id}), /peran atau status/);
-const agreement = {title:'Bersih rumah',note:'Pagi dan siang',amount:1700000,date:'2026-11-27'};
+const terms={hours:8,rest_days:1,break_minutes:60,identity:true,health:true,thr:true,insurance:true};
+const agreement = {request:crypto.randomUUID(),terms,title:'Bersih rumah',note:'Pagi dan siang',amount:1700000,date:'2026-11-27'};
 await assert.rejects(action('agreement',{...agreement,birth:'2008-11-28'}), /minimal 18/);
 const draft = (await action('agreement',{...agreement,birth:'2008-11-27'})).entries.find(row=>row.kind==='agreement');
+assert.equal(draft.data.terms.break_minutes,60);
+await assert.rejects(action('agreement',{...agreement,birth:'1990-01-01',terms:{...terms,hours:99}}));
 await as(worker);
 assert.ok(!(await snapshot()).entries.some(row=>row.id===draft.id));
 assert.equal((await action('done',{id:task.id})).entries.find(row=>row.id===task.id).status, 'done');
@@ -67,6 +73,32 @@ assert.equal((await preset(bundle)).entries.filter(row=>row.kind==='task').lengt
 assert.equal((await preset(bundle)).entries.filter(row=>row.kind==='task').length, 4);
 await as(worker);
 await assert.rejects(preset(bundle), /Hanya keluarga/);
+await as(family);
+const cash = (await action('advance',{amount:100000,date:'2026-11-29',note:'Kasbon November'})).entries.find(r=>r.kind==='advance');
+await assert.rejects(action('accept_advance',{id:cash.id}));
+const salary = {title:'Gaji',amount:2000000,date:'2026-11-29',note:'Tunai',advance_id:cash.id,request:crypto.randomUUID()};
+await assert.rejects(action('payment',salary));
+await as(worker);
+await action('accept_advance',{id:cash.id});
+const leave = (await action('leave',{date:'2026-11-28',note:'Keperluan keluarga'})).entries.find(r=>r.kind==='leave');
+await as(family);
+await action('offer_date',{id:leave.id,date:'2026-11-29'});
+await assert.rejects(action('accept_date',{id:leave.id}));
+const paid=(await action('payment',salary)).entries.find(r=>r.data.advance_id===cash.id);
+assert.equal(paid.data.amount,1900000);
+assert.equal((await action('payment',salary)).entries.filter(r=>r.data.advance_id===cash.id).length,1);
+await assert.rejects(action('payment',{...salary,request:crypto.randomUUID()}));
+await as(worker);
+assert.equal((await action('accept_date',{id:leave.id})).entries.find(r=>r.id===leave.id).data.date,'2026-11-29');
+await as(family);
+const series={title:'Rawat tanaman',date:'2026-12-30',slot:'Pagi',repeat:'Mingguan selama 4 minggu',request:crypto.randomUUID()};
+async function repeatTasks() {
+ return (await db.query('select public.seruma_task_series($1::jsonb) as snapshot',[JSON.stringify(series)])).rows[0].snapshot.entries.filter(r=>r.data.series===series.request);
+}
+assert.deepEqual((await repeatTasks()).map(r=>r.data.date).sort(),['2026-12-30','2027-01-06','2027-01-13','2027-01-20']);
+assert.equal((await repeatTasks()).length,4);
+await as(worker);
+await assert.rejects(repeatTasks());
 await as(family);
 await action('end');
 await assert.rejects(action('task',taskPayload), /tidak aktif/);
