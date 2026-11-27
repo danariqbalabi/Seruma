@@ -10,6 +10,9 @@ import '../core/design.dart';
 import '../core/workspace.dart';
 import 'documents.dart';
 import 'forms.dart';
+import 'rights.dart';
+import 'proofs.dart';
+import 'agreement_wizard.dart';
 import 'notes.dart';
 
 const when = EntryField('date', 'Tanggal', date: true);
@@ -250,6 +253,22 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         Text(row['data']['note'] as String),
+        if (row['status'] == 'offered')
+          Text("Usulan tanggal: ${row['data']['offer_date']}"),
+        if (!w.family && !w.ended && row['status'] == 'offered')
+          Wrap(
+            spacing: 8,
+            children: [
+              button(
+                'Terima tanggal',
+                () => w.act('accept_date', {'id': row['id']}),
+              ),
+              button(
+                'Pertahankan pengajuan',
+                () => w.act('decline_date', {'id': row['id']}),
+              ),
+            ],
+          ),
         if (w.family && row['status'] == 'pending' && !w.ended)
           Wrap(
             spacing: 8,
@@ -257,6 +276,15 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
               button(
                 'Setujui izin',
                 () => w.act('approve_leave', {'id': row['id']}),
+              ),
+              button(
+                'Tawarkan tanggal lain',
+                () => form(
+                  'Tanggal pengganti',
+                  'offer_date',
+                  const [when],
+                  {'id': row['id']},
+                ),
               ),
               button(
                 'Tolak izin',
@@ -267,6 +295,20 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       ]),
     if (w.records('leave').isEmpty) const Text('Belum ada pengajuan izin.'),
   ];
+
+  Widget proof(Data row, bool upload) => button(
+    'Foto bukti',
+    () => Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ProofScreen(
+          workspace: w,
+          entry: row,
+          canUpload: upload && !w.ended,
+        ),
+      ),
+    ),
+  );
 
   Widget tasks() {
     final date = dateText(taskDate);
@@ -339,6 +381,15 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                   'Tugas baru',
                   'task',
                   const [
+                    EntryField(
+                      'repeat',
+                      'Pengulangan',
+                      options: [
+                        'Sekali',
+                        'Harian selama 7 hari',
+                        'Mingguan selama 4 minggu',
+                      ],
+                    ),
                     EntryField('title', 'Nama tugas'),
                     EntryField(
                       'slot',
@@ -409,6 +460,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                   )
                 else
                   const Text('Belum selesai'),
+                if (row['status'] == 'done') proof(row, !w.family),
               ]),
           ],
         if (!w.family) ...[section('Izin saya'), ...leaveCards()],
@@ -424,40 +476,22 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         'Lingkup dan aturan kerja yang disetujui bersama.',
       ),
       if (w.family && !w.ended)
-        button(
-          'Buat versi baru',
-          () => form('Draf kesepakatan', 'agreement', const [
-            EntryField('title', 'Lingkup pekerjaan'),
-            EntryField(
-              'hours',
-              'Jam kerja efektif per hari',
-              options: [
-                '8',
-                '7',
-                '6',
-                '5',
-                '4',
-                '3',
-                '2',
-                '1',
-                '9',
-                '10',
-                '11',
-                '12',
-              ],
+        button('Buat versi baru', () async {
+          final titles = w
+              .records('task')
+              .map((row) => row['data']['title'] as String)
+              .toSet();
+          final scope = titles.take(3).join(', ');
+          final values = await Navigator.push<Data>(
+            context,
+            MaterialPageRoute(
+              builder: (_) => AgreementWizard(
+                initialScope: scope.length > 100 ? '' : scope,
+              ),
             ),
-            EntryField(
-              'rest',
-              'Hari libur per minggu',
-              options: ['1', '0', '2', '3', '4', '5', '6'],
-            ),
-            EntryField('note', 'Jadwal, waktu istirahat, hak dan kewajiban'),
-            amount,
-            EntryField('date', 'Mulai kerja', date: true),
-            EntryField('birth', 'Tanggal lahir', date: true),
-          ]),
-          primary: true,
-        ),
+          );
+          if (values != null && mounted) await w.act('agreement', values);
+        }, primary: true),
       for (final row
           in w
               .records('agreement')
@@ -527,6 +561,23 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         w.family ? 'Upah' : 'Upah & Hak',
         'Lihat rincian pembayaran dan jawaban kedua pihak.',
       ),
+      for (final active
+          in w
+              .records('agreement')
+              .where((r) => r['status'] == 'active')
+              .take(1))
+        button(
+          'Hitung estimasi THR dan BPJS',
+          () => Navigator.push<void>(
+            context,
+            MaterialPageRoute(
+              builder: (_) => RightsEstimate(
+                wage: active['data']['amount'] as int,
+                start: DateTime.parse(active['data']['date'] as String),
+              ),
+            ),
+          ),
+        ),
       if (w.family && w.data['paired'] == true && !w.ended)
         button(
           'Catat pembayaran',
@@ -542,6 +593,67 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           ]),
           primary: true,
         ),
+      if (w.family && w.data['paired'] == true && !w.ended)
+        button(
+          'Catat kasbon',
+          () => form('Kasbon untuk dikonfirmasi', 'advance', const [
+            amount,
+            EntryField('date', 'Tanggal potong gaji', date: true),
+            note,
+          ]),
+        ),
+      if (w.records('advance').isNotEmpty) section('Kasbon'),
+      for (final item in w.records('advance'))
+        panel([
+          Text(
+            rupiah.format(item['data']['amount']),
+            style: const TextStyle(fontSize: 23, fontWeight: FontWeight.bold),
+          ),
+          Text(item['data']['note'] as String),
+          Text(
+            "Tanggal potong ${item['data']['date']} ? ${label(item['status'])}",
+          ),
+          if (!w.family && !w.ended && item['status'] == 'pending')
+            Wrap(
+              spacing: 8,
+              children: [
+                button(
+                  'Setujui potongan',
+                  () => w.act('accept_advance', {'id': item['id']}),
+                ),
+                button(
+                  'Tolak potongan',
+                  () => w.act('decline_advance', {'id': item['id']}),
+                ),
+              ],
+            ),
+          if (w.family && !w.ended && item['status'] == 'approved')
+            button('Catat gaji dengan potongan', () async {
+              final input = await entryForm(
+                context,
+                'Gaji sebelum potongan',
+                const [amount, when, note],
+              );
+              if (input == null || !mounted) return;
+              final net =
+                  (input['amount'] as int) - (item['data']['amount'] as int);
+              if (net <= 0 ||
+                  (input['date'] as String).substring(0, 7) !=
+                      (item['data']['date'] as String).substring(0, 7)) {
+                message(
+                  'Periksa bulan gaji dan pastikan gaji bersih lebih dari nol.',
+                );
+                return;
+              }
+              if (await confirm('Catat gaji bersih?', rupiah.format(net))) {
+                await w.act('payment', {
+                  ...input,
+                  'title': 'Gaji',
+                  'advance_id': item['id'],
+                });
+              }
+            }),
+        ]),
       if (!w.family)
         button(
           'Buka kesepakatan kerja',
@@ -592,7 +704,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           color: ink,
         ),
       ),
+      if (details['deduction'] != null)
+        Text(
+          "Gaji ${rupiah.format(details['gross'])} dikurangi kasbon ${rupiah.format(details['deduction'])}",
+        ),
       Text(details['note'] as String),
+      proof(row, w.family && row['status'] == 'recorded'),
       Text(
         label(row['status']),
         style: const TextStyle(color: coral, fontWeight: FontWeight.bold),
@@ -688,10 +805,85 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     ]);
   }
 
+  Future<void> archives() async {
+    try {
+      final list = (await w.client!.rpc('seruma_archives') as List)
+          .cast<Data>();
+      if (!mounted) return;
+      await Navigator.push<void>(
+        context,
+        MaterialPageRoute(
+          builder: (ctx) => Scaffold(
+            appBar: AppBar(title: const Text('Arsip hubungan kerja')),
+            body: ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                if (list.isEmpty)
+                  const Text('Belum ada hubungan kerja yang berakhir.'),
+                for (final archive in list)
+                  ExpansionTile(
+                    title: Text(archive['name'] as String),
+                    subtitle: Text(
+                      'Berakhir ${(archive['ended_at'] as String).substring(0, 10)}',
+                    ),
+                    children: [
+                      for (final entry
+                          in (archive['entries'] as List).cast<Data>())
+                        ListTile(
+                          title: Text(
+                            (entry['data']['title'] ??
+                                    entry['data']['note'] ??
+                                    'Catatan kerja')
+                                as String,
+                          ),
+                          subtitle: Text(
+                            [
+                              if (entry['data']['date'] != null)
+                                entry['data']['date'],
+                              if (entry['data']['amount'] != null)
+                                rupiah.format(entry['data']['amount']),
+                              if (entry['data']['title'] != null &&
+                                  entry['data']['note'] != null)
+                                entry['data']['note'],
+                              label(entry['status']),
+                            ].join(' / '),
+                          ),
+                        ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+    } catch (_) {
+      if (mounted) message('Arsip belum bisa dimuat. Coba lagi.');
+    }
+  }
+
+  List<Widget> relationshipActions() => [
+    if (!w.demo) button('Arsip hubungan kerja', archives),
+    if (!w.demo && w.ended) ...[
+      button(
+        'Buat rumah tangga baru',
+        () => form('Rumah tangga baru', 'create', const [
+          EntryField('title', 'Nama rumah tangga'),
+        ]),
+      ),
+      button(
+        'Gabung dengan undangan baru',
+        () => form('Gabung sebagai pekerja', 'join', const [
+          EntryField('title', 'Kode undangan'),
+        ]),
+      ),
+    ],
+  ];
+
   Widget settings() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       section('Profil', w.data['name'] as String?),
+      ...relationshipActions(),
       if (!w.demo && w.data['paired'] == true && !w.ended)
         button('Akhiri hubungan kerja', () async {
           if (await confirm(
@@ -720,6 +912,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       section('Bantuan'),
+      ...relationshipActions(),
       panel([
         const Text(
           'Perlu dukungan?',
@@ -857,7 +1050,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       ),
       bottomNavigationBar: linked
           ? NavigationBar(
-              selectedIndex: tab,
+              selectedIndex: tab.clamp(0, titles.length - 1),
               onDestinationSelected: (index) {
                 unawaited(tts.stop());
                 setState(() => tab = index);
@@ -925,6 +1118,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
 
 String label(Object? status) =>
     const {
+      'todo': 'Belum selesai',
+      'done': 'Selesai',
+      'sent': 'Terkirim',
       'draft': 'Draf',
       'pending': 'Menunggu jawaban',
       'active': 'Aktif',
@@ -936,5 +1132,7 @@ String label(Object? status) =>
       'resolved': 'Hasil disepakati',
       'approved': 'Disetujui',
       'declined': 'Ditolak',
+      'offered': 'Menunggu jawaban pekerja',
+      'applied': 'Sudah dipotong',
     }[status] ??
     'Status belum tersedia';

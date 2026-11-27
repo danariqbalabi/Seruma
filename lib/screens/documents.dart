@@ -25,6 +25,11 @@ Future<void> exportDocument(
       'Tanggal: ${details['date']}',
       'Lingkup / jenis: ${details['title']}',
       'Nominal: Rp${details['amount']}',
+      if (details['deduction'] != null) ...[
+        'Gaji sebelum potongan: Rp${details['gross']}',
+        'Potongan kasbon disetujui: Rp${details['deduction']}',
+        'Gaji bersih: Rp${details['amount']}',
+      ],
       'Rincian: ${details['note']}',
       if (details['submitted_at'] != null)
         'Dikirim keluarga (UTC): ${details['submitted_at']}',

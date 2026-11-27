@@ -48,6 +48,7 @@ class Workspace extends ChangeNotifier {
   final SupabaseClient? client;
   final SharedPreferences prefs;
   final _secureStorage = const FlutterSecureStorage();
+  final Map<String, Uint8List> demoProofs = {};
   Data data = {};
   bool demo = false;
   bool busy = false;
@@ -144,6 +145,7 @@ class Workspace extends ChangeNotifier {
 
   void stopDemo() {
     if (!demo) return;
+    demoProofs.clear();
     demo = false;
     _owner = null;
     data = {};
@@ -257,10 +259,18 @@ class Workspace extends ChangeNotifier {
     busy = true;
     notifyListeners();
     try {
+      final series =
+          action == 'task' &&
+          args['repeat'] != null &&
+          args['repeat'] != 'Sekali';
       final raw = await client!
           .rpc(
-            action == 'preset' ? 'seruma_preset' : 'seruma_action',
-            params: action == 'preset'
+            series
+                ? 'seruma_task_series'
+                : action == 'preset'
+                ? 'seruma_preset'
+                : 'seruma_action',
+            params: series || action == 'preset'
                 ? {'payload': args}
                 : {'action': action, 'payload': args},
           )
@@ -297,6 +307,23 @@ class Workspace extends ChangeNotifier {
   }
 
   void _local(String action, Data args) {
+    if (action == 'task' &&
+        args['repeat'] != null &&
+        args['repeat'] != 'Sekali') {
+      final daily = args['repeat'] == 'Harian selama 7 hari';
+      final first = DateTime.parse(args['date'] as String);
+      for (var i = 0; i < (daily ? 7 : 4); i++) {
+        final occurrence = {
+          ...args,
+          'date': dateText(
+            DateTime(first.year, first.month, first.day + i * (daily ? 1 : 7)),
+          ),
+        };
+        occurrence.remove('repeat');
+        _local('task', occurrence);
+      }
+      return;
+    }
     if (action == 'preset') {
       final tasks = presets[args['preset']]!;
       for (final (index, title) in tasks.indexed) {
@@ -316,14 +343,32 @@ class Workspace extends ChangeNotifier {
     final now = DateTime.now().toUtc().toIso8601String();
     final row = rows.where((entry) => entry['id'] == args['id']).firstOrNull;
     final values = {...args}..remove('request');
-    if (['task', 'leave', 'agreement', 'payment', 'message'].contains(action)) {
+    if ([
+      'task',
+      'leave',
+      'advance',
+      'agreement',
+      'payment',
+      'message',
+    ].contains(action)) {
       final status = {
         'task': 'todo',
         'leave': 'pending',
+        'advance': 'pending',
         'agreement': 'draft',
         'payment': 'recorded',
         'message': 'sent',
       }[action];
+      if (action == 'payment' && args['advance_id'] != null) {
+        final advance = rows.firstWhere((r) => r['id'] == args['advance_id']);
+        final deduction = advance['data']['amount'] as int;
+        values.addAll({
+          'gross': args['amount'],
+          'deduction': deduction,
+          'amount': (args['amount'] as int) - deduction,
+        });
+        advance['status'] = 'applied';
+      }
       if (action == 'message' && row != null) {
         values.addAll({'payment': row['id'], 'family': family});
         (row['data'] as Data)
@@ -346,6 +391,11 @@ class Workspace extends ChangeNotifier {
       final status = {
         'done': 'done',
         'approve_leave': 'approved',
+        'accept_advance': 'approved',
+        'decline_advance': 'declined',
+        'offer_date': 'offered',
+        'accept_date': 'approved',
+        'decline_date': 'pending',
         'decline_leave': 'declined',
         'submit_agreement': 'pending',
         'accept_agreement': 'active',
@@ -353,6 +403,14 @@ class Workspace extends ChangeNotifier {
         'confirm_payment': 'confirmed',
         'dispute_payment': 'discussion',
       }[action];
+      if (action == 'offer_date') details['offer_date'] = args['date'];
+      if (action == 'accept_date') {
+        details.addAll({
+          'original_date': details['date'],
+          'date': details['offer_date'],
+        });
+      }
+      if (action == 'decline_date') details.remove('offer_date');
       if (status != null) row['status'] = status;
       row['updated_at'] = now;
       if (action == 'accept_agreement' || action == 'submit_agreement') {

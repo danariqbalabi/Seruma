@@ -21,6 +21,8 @@ await db.exec(await readFile(new URL('../../supabase/migrations/202611270002_dec
 await db.exec(await readFile(new URL('../../supabase/migrations/202611270003_advances_leave.sql', import.meta.url), 'utf8'));
 await db.exec(await readFile(new URL('../../supabase/migrations/202611270004_agreement_terms.sql', import.meta.url), 'utf8'));
 await db.exec(await readFile(new URL('../../supabase/migrations/202611270005_task_series.sql', import.meta.url), 'utf8'));
+await db.exec(await readFile(new URL('../../supabase/migrations/202611270006_relationship_history.sql', import.meta.url), 'utf8'));
+await db.exec(await readFile(new URL('../../supabase/migrations/202611270007_proofs.sql', import.meta.url), 'utf8'));
 await db.exec('set role authenticated');
 async function as(user) { await db.query("select set_config('request.jwt.claim.sub',$1,false)", [user]); }
 async function action(name, payload = {}) {
@@ -65,6 +67,16 @@ assert.equal((await action('resolve',{id:payment.id})).entries.find(row=>row.id=
 await as(family);
 assert.equal((await action('resolve',{id:payment.id})).entries.find(row=>row.id===payment.id).status, 'resolved');
 assert.ok((await snapshot()).entries.find(row=>row.id===payment.id).data.resolved_at);
+async function proof(id,bytes=null){return (await db.query('select public.seruma_proof($1,$2) as data',[id,bytes])).rows[0].data;}
+const image=Buffer.from([255,216,255,217]).toString('base64');
+await assert.rejects(proof(task.id,image));
+await as(worker);
+assert.ok((await proof(task.id,image)).expires_at);
+await as(family);
+assert.equal((await proof(task.id)).image,image);
+await as(other);
+await assert.rejects(proof(task.id));
+await as(family);
 const bundle = {preset:'Ada balita',date:'2026-11-27'};
 async function preset(payload) {
   return (await db.query('select public.seruma_preset($1::jsonb) as snapshot', [JSON.stringify(payload)])).rows[0].snapshot;
@@ -103,6 +115,16 @@ await as(family);
 await action('end');
 await assert.rejects(action('task',taskPayload), /tidak aktif/);
 assert.ok((await snapshot()).ended);
+const oldId=(await snapshot()).id;
+const replacement=await action('create',{title:'Rumah baru'});
+assert.notEqual(replacement.id,oldId);
+assert.equal(replacement.entries.length,0);
+async function archives() { return (await db.query('select public.seruma_archives() as data')).rows[0].data; }
+assert.equal((await archives())[0].id,oldId);
+await as(other);
+assert.deepEqual(await archives(),[]);
+await as(worker);
+assert.equal((await archives())[0].id,oldId);
 console.log('Lulus: isolasi, pairing, idempotensi, tanggal lahir, kesepakatan, upah, dan penutupan.');
 await db.close();
 

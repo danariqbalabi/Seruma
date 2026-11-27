@@ -1,3 +1,6 @@
+import 'package:pdf/widgets.dart' as pdf;
+import 'package:printing/printing.dart';
+
 import 'dart:convert';
 import 'dart:math';
 
@@ -154,6 +157,49 @@ class _NotesState extends State<Notes> with WidgetsBindingObserver {
     }
   }
 
+  Future<void> shareSelected(String text) async {
+    final allowed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Bagikan catatan ini?'),
+        content: const Text(
+          'Penerima dapat menyimpan salinan. Pilih aplikasi dan kontak tujuan pada langkah berikutnya.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Pilih tujuan'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || notes == null || allowed != true) return;
+    final session = version;
+    try {
+      final document = pdf.Document();
+      document.addPage(
+        pdf.MultiPage(
+          build: (_) => [
+            pdf.Header(text: 'Catatan pribadi'),
+            pdf.Paragraph(text: text),
+          ],
+        ),
+      );
+      final bytes = await document.save();
+      if (mounted && notes != null && version == session) {
+        await Printing.sharePdf(bytes: bytes, filename: 'catatan-pilihan.pdf');
+      }
+    } catch (_) {
+      if (mounted && notes != null) {
+        setState(() => feedback = 'Catatan belum bisa dibagikan.');
+      }
+    }
+  }
+
   Future<void> add() async {
     final text = await showDialog<String>(
       context: context,
@@ -212,6 +258,10 @@ class _NotesState extends State<Notes> with WidgetsBindingObserver {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(text),
+                  TextButton(
+                    onPressed: busy ? null : () => shareSelected(text),
+                    child: const Text('Bagikan catatan ini'),
+                  ),
                   TextButton(
                     onPressed: busy
                         ? null
