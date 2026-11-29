@@ -49,6 +49,7 @@ app.*.map.json
 
 /tmp/
 /.env
+/supabase/.temp/
 /*.jks
 /*.keystore
 /android/key.properties

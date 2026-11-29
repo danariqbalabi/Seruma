@@ -33,6 +33,23 @@ flutter build apk --debug
 
 Uji database menjalankan migration di PostgreSQL lokal dengan simulasi identitas Supabase. Sebelum pilot, jalankan ulang alur dua perangkat dengan Auth dan API Supabase pengujian. Satu akun membuat rumah tangga, akun kedua menukar undangan, lalu keduanya menuntaskan tugas, kesepakatan, dan transaksi percobaan. Pastikan akun ketiga tidak bisa melihat data keduanya.
 
+## Staging
+
+Gunakan proyek Supabase yang dikhususkan untuk staging dan akun dengan data sintetis. Jalankan pemeriksaan migration sebelum menerapkannya ke project ref yang sudah diperiksa.
+
+```powershell
+npx supabase@3.4.0 db push --remote=PROJECT_REF_STAGING --dry-run
+npx supabase@3.4.0 db push --remote=PROJECT_REF_STAGING
+```
+
+Di konfigurasi Auth, tambahkan alamat HTTPS preview web sampai path dasar aplikasi dan `id.seruma.app://auth/recovery` ke daftar redirect. Layar masuk memakai callback sesuai platform untuk konfirmasi email dan pemulihan kata sandi.
+
+```powershell
+flutter build web --no-web-resources-cdn --dart-define=SUPABASE_URL=https://PROJECT.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=PUBLISHABLE_KEY
+```
+
+Sajikan isi `build/web` melalui HTTPS. Uji pendaftaran, pemulihan kata sandi, pairing dan transaksi dua peran lewat URL staging. Paket APK untuk pengujian Android memakai URL Supabase staging yang sama.
+
 ## APK pilot
 
 Simpan keystore di luar repo. Buat `android/key.properties` dari [contoh konfigurasi](android/key.properties.example) dan isi nilai lokal. Gunakan konfigurasi Supabase pengujian pada build pilot.

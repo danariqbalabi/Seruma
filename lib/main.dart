@@ -113,6 +113,10 @@ class _SerumaState extends State<Seruma> {
   }
 }
 
+String get _authRedirect => kIsWeb
+    ? Uri.base.resolve('./').toString()
+    : 'id.seruma.app://auth/recovery';
+
 class SignIn extends StatefulWidget {
   const SignIn({super.key, required this.workspace, required this.close});
   final Workspace workspace;
@@ -163,6 +167,7 @@ class _SignInState extends State<SignIn> {
           email: email.text.trim(),
           password: password.text,
           data: {'consent_version': 'pilot-1'},
+          emailRedirectTo: _authRedirect,
         );
         if (mounted && result.session == null) {
           setState(() {
@@ -251,7 +256,7 @@ class _SignInState extends State<SignIn> {
                     try {
                       await client.auth.resetPasswordForEmail(
                         email.text.trim(),
-                        redirectTo: 'id.seruma.app://auth/recovery',
+                        redirectTo: _authRedirect,
                       );
                       if (mounted) {
                         setState(
