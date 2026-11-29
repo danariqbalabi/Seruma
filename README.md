@@ -11,6 +11,8 @@ flutter pub get
 flutter run
 ```
 
+Untuk preview Chrome gunakan `flutter run -d chrome`. Di jendela desktop, aplikasi tampil dalam area selebar 390 px dengan tinggi maksimum 844 px. Di browser sempit, aplikasi mengikuti lebar layar.
+
 Mode demo bisa dibuka langsung tanpa server. Akun nyata memakai Supabase milik tim. Terapkan semua migration dalam [supabase/migrations](supabase/migrations) sesuai urutan nama file melalui SQL Editor atau pipeline migrations di proyek Supabase pengujian. Aktifkan Auth email dan atur pengiriman email konfirmasi serta pemulihan. Tambahkan `id.seruma.app://auth/recovery` ke daftar redirect URL Supabase. Gunakan URL proyek dan **publishable key** dari dashboard.
 
 ```powershell
