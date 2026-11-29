@@ -383,7 +383,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 12,
-        children: [heroHeader(), const SizedBox(height: 10), ...children],
+        children: [heroHeader(), const SizedBox.shrink(), ...children],
       ),
     ),
   );
@@ -531,6 +531,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                 w.ended || w.busy || w.data['paired'] != true
                     ? null
                     : addAdvance,
+                color: teal,
               ),
               shortcut(
                 'calculator',
@@ -543,6 +544,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                 active == null
                     ? null
                     : () => exportDocument(context, w, active),
+                color: teal,
               ),
             ],
           ),
@@ -555,38 +557,30 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
               section('Perlu tindakan'),
               if (pending > 0) ...leaveCards(),
               if (active != null && !w.ended)
-                panel([
-                  const Row(
-                    children: [
-                      Icon(
-                        Icons.account_balance_wallet_outlined,
-                        color: brand,
-                        size: 20,
+                Card(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  child: ListTile(
+                    leading: const CircleAvatar(
+                      backgroundColor: blueWash,
+                      child: HandoffIcon('wallet', color: brand, size: 20),
+                    ),
+                    title: Text(
+                      recorded('Gaji', dateText(today).substring(0, 7))
+                          ? 'Gaji bulan ini tercatat'
+                          : 'Gaji bulan ini belum dicatat',
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
                       ),
-                      SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Pengingat upah',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 18,
-                          ),
-                        ),
-                      ),
-                    ],
+                    ),
+                    trailing: const HandoffIcon(
+                      'chevr',
+                      size: 18,
+                      color: muted,
+                    ),
+                    onTap: () => setState(() => tab = 3),
                   ),
-                  Text(
-                    recorded('Gaji', dateText(today).substring(0, 7))
-                        ? 'Gaji bulan ini sudah dicatat.'
-                        : 'Belum ada catatan gaji bulan ini.',
-                  ),
-                  Text(
-                    recorded('THR', today.year.toString())
-                        ? 'THR tahun ini sudah dicatat.'
-                        : 'Periksa rencana pembayaran THR tahun ini.',
-                  ),
-                  button('Lihat upah', () => setState(() => tab = 3)),
-                ], color: const Color(0xffebf5ef)),
+                ),
               if (w.data['paired'] != true && !w.ended)
                 panel([
                   const Text(
@@ -1425,7 +1419,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                         await w.act('confirm_payment', {'id': row['id']});
                       }
                     },
-              icon: const HandoffIcon('check', color: teal),
+              icon: const HandoffIcon('check', color: Colors.white),
               label: const Text('Sudah terima'),
             ),
             OutlinedButton.icon(
@@ -1818,9 +1812,13 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             ),
           )
         : null,
-    icon: const Text(
+    icon: Text(
       'Aa',
-      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+      style: TextStyle(
+        color: header ? Colors.white : ink,
+        fontSize: 18,
+        fontWeight: FontWeight.w700,
+      ),
     ),
   );
 
@@ -1966,6 +1964,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                 border: Border(top: BorderSide(color: line)),
               ),
               child: NavigationBar(
+                height: isFamily ? 80 : 92,
                 selectedIndex: tab.clamp(0, titles.length - 1),
                 onDestinationSelected: (index) {
                   unawaited(tts.stop());

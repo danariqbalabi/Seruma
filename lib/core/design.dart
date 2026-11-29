@@ -178,24 +178,22 @@ class HandoffGradient extends StatelessWidget {
           Positioned(
             right: welcome ? -160 : -120,
             top: welcome ? -80 : 150,
-            child: Container(
-              width: welcome ? 420 : 360,
-              height: welcome ? 340 : 260,
-              decoration: BoxDecoration(
-                color: const Color(0x0fffffff),
-                borderRadius: BorderRadius.circular(250),
+            child: ClipOval(
+              child: SizedBox(
+                width: welcome ? 420 : 360,
+                height: welcome ? 340 : 260,
+                child: const ColoredBox(color: Color(0x0fffffff)),
               ),
             ),
           ),
           Positioned(
             left: welcome ? -180 : -140,
             top: welcome ? 360 : -120,
-            child: Container(
-              width: welcome ? 420 : 320,
-              height: welcome ? 320 : 260,
-              decoration: BoxDecoration(
-                color: const Color(0x1a001e3c),
-                borderRadius: BorderRadius.circular(250),
+            child: ClipOval(
+              child: SizedBox(
+                width: welcome ? 420 : 320,
+                height: welcome ? 320 : 260,
+                child: const ColoredBox(color: Color(0x1a001e3c)),
               ),
             ),
           ),
