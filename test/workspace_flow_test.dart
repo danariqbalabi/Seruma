@@ -64,4 +64,71 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     workspace.dispose();
   });
+  testWidgets(
+    'pembayaran yang diperselisihkan selesai setelah dua persetujuan',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      SharedPreferences.setMockInitialValues({});
+      final workspace = Workspace(null, await SharedPreferences.getInstance());
+
+      Future<void> tap(String label) async {
+        final target = find.text(label).first;
+        await tester.ensureVisible(target);
+        await tester.pumpAndSettle();
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+
+      await tester.pumpWidget(Seruma(workspace: workspace));
+      await tap('Coba Mode Demo');
+      await tap('Masuk sebagai Keluarga');
+      await tap('Upah');
+      await tap('Catat pembayaran');
+      await tester.enterText(find.byType(TextFormField).at(0), '1900000');
+      await tester.enterText(
+        find.byType(TextFormField).at(1),
+        'Transfer percobaan',
+      );
+      await tap('Simpan');
+      final payment = workspace.records('payment').first;
+      expect(payment['data']['amount'], 1900000);
+      expect(payment['status'], 'recorded');
+
+      await tester.tap(find.byTooltip('Menu demo'));
+      await tester.pumpAndSettle();
+      await tap('Lihat sebagai pekerja');
+      await tap('Upah & Hak');
+      await tap('Belum sesuai');
+      await tap('Simpan');
+      expect(payment['status'], 'discussion');
+      expect(
+        find.text('Hari ke-1 sejak permintaan pembahasan.'),
+        findsOneWidget,
+      );
+      await tap('Tulis pesan');
+      await tester.enterText(
+        find.byType(TextFormField),
+        'Sudah diperiksa bersama.',
+      );
+      await tap('Simpan');
+      await tap('Setuju dengan hasil');
+      expect(payment['status'], 'discussion');
+
+      final menu = find.byTooltip('Menu demo');
+      await tester.ensureVisible(menu);
+      await tester.pumpAndSettle();
+      await tester.tap(menu);
+      await tester.pumpAndSettle();
+      await tap('Lihat sebagai keluarga');
+      await tap('Upah');
+      await tap('Setuju dengan hasil');
+      expect(payment['status'], 'resolved');
+      expect(find.text('Hasil disepakati'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      workspace.dispose();
+    },
+  );
 }

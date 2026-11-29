@@ -113,6 +113,7 @@ class _FormState extends State<_Form> {
                   ),
                   EntryField(options: final List<String> options) =>
                     DropdownButtonFormField<String>(
+                      isExpanded: true,
                       initialValue: options.first,
                       decoration: InputDecoration(labelText: field.label),
                       items: options
