@@ -120,6 +120,14 @@ await assert.rejects(action('task',taskPayload), /tidak aktif/);
 assert.ok((await snapshot()).ended);
 const issued=(await db.query('select public.seruma_document($1) as d',[payment.id])).rows[0].d;
 assert.match(issued.code,/^[0-9a-f]{64}$/);
+const canonical = async (document) =>
+  (await db.query('select ($1::jsonb)::text as canonical', [JSON.stringify(document)])).rows[0].canonical;
+const digest = async (document) =>
+  Buffer.from(await crypto.subtle.digest('SHA-256', Buffer.from(await canonical(document), 'utf8'))).toString('hex');
+assert.equal(await digest(issued.snapshot), issued.code);
+const edited = structuredClone(issued.snapshot);
+edited.entry.data.amount += 1;
+assert.notEqual(await digest(edited), issued.code);
 assert.equal(issued.snapshot.messages.length,1);
 async function verify(){return (await db.query('select public.seruma_verify($1) as d',[issued.code])).rows[0].d;}
 await as(worker);
