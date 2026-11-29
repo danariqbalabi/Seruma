@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -101,6 +102,7 @@ class _SerumaState extends State<Seruma> {
       title: 'Seruma',
       debugShowCheckedModeBanner: false,
       theme: serumaTheme(),
+      builder: kIsWeb ? (_, child) => MobilePreview(child: child!) : null,
       home: page,
     );
   }

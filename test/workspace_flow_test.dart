@@ -13,7 +13,8 @@ void main() {
     await tester.tap(find.text('Demo pekerja'));
     await tester.pumpAndSettle();
     final task = find.text('Tandai selesai').first;
-    await tester.ensureVisible(task);
+    await Scrollable.ensureVisible(tester.element(task), alignment: 0.5);
+    await tester.pumpAndSettle();
     await tester.tap(task);
     await tester.pumpAndSettle();
     expect(
