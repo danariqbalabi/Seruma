@@ -49,6 +49,7 @@ class Workspace extends ChangeNotifier {
   final SharedPreferences prefs;
   final _secureStorage = const FlutterSecureStorage();
   final Map<String, Uint8List> demoProofs = {};
+  String? demoNotes;
   Data data = {};
   bool demo = false;
   bool busy = false;
@@ -158,6 +159,7 @@ class Workspace extends ChangeNotifier {
   void stopDemo() {
     if (!demo) return;
     demoProofs.clear();
+    demoNotes = null;
     demo = false;
     _owner = null;
     data = {};

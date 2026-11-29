@@ -8,9 +8,12 @@ import 'package:cryptography/cryptography.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../core/workspace.dart';
+
 class Notes extends StatefulWidget {
-  const Notes({super.key, required this.owner});
+  const Notes({super.key, required this.owner, this.demoWorkspace});
   final String? owner;
+  final Workspace? demoWorkspace;
 
   @override
   State<Notes> createState() => _NotesState();
@@ -72,7 +75,8 @@ class _NotesState extends State<Notes> with WidgetsBindingObserver {
     });
     SecretKey? newKey;
     try {
-      final raw = await storage.read(key: slot);
+      final demo = widget.demoWorkspace;
+      final raw = demo == null ? await storage.read(key: slot) : demo.demoNotes;
       final data = raw == null ? null : jsonDecode(raw) as Map<String, dynamic>;
       final random = Random.secure();
       final newSalt = data == null
@@ -97,6 +101,7 @@ class _NotesState extends State<Notes> with WidgetsBindingObserver {
                 ),
               ),
             ) as List).cast<String>();
+      if (!mounted || version != current) return;
       if (data == null) await persist(next, newKey, newSalt);
       if (!mounted || version != current) return;
       setState(() {
@@ -127,15 +132,18 @@ class _NotesState extends State<Notes> with WidgetsBindingObserver {
       utf8.encode(jsonEncode(next)),
       secretKey: encryptionKey,
     );
-    await storage.write(
-      key: slot,
-      value: jsonEncode({
-        'salt': base64Encode(keySalt),
-        'nonce': base64Encode(box.nonce),
-        'mac': base64Encode(box.mac.bytes),
-        'body': base64Encode(box.cipherText),
-      }),
-    );
+    final payload = jsonEncode({
+      'salt': base64Encode(keySalt),
+      'nonce': base64Encode(box.nonce),
+      'mac': base64Encode(box.mac.bytes),
+      'body': base64Encode(box.cipherText),
+    });
+    final demo = widget.demoWorkspace;
+    if (demo != null) {
+      if (mounted && demo.demo) demo.demoNotes = payload;
+    } else {
+      await storage.write(key: slot, value: payload);
+    }
   }
 
   Future<void> save(List<String> next) async {
@@ -218,11 +226,13 @@ class _NotesState extends State<Notes> with WidgetsBindingObserver {
         style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
       ),
       const SizedBox(height: 10),
-      const Text(
-        'Terenkripsi dan tersimpan di HP ini. Simpan PIN baik-baik. Jika PIN atau perangkat hilang, catatan tidak bisa dipulihkan.',
+      Text(
+        widget.demoWorkspace != null
+            ? 'Catatan demo terenkripsi di sesi ini dan terhapus saat keluar dari demo.'
+            : 'Terenkripsi dan tersimpan di HP ini. Simpan PIN baik-baik. Jika PIN atau perangkat hilang, catatan tidak bisa dipulihkan.',
       ),
       const SizedBox(height: 16),
-      if (widget.owner == null)
+      if (widget.owner == null && widget.demoWorkspace == null)
         const Text('Gunakan akun pekerja untuk menyimpan catatan lokal.')
       else if (notes == null) ...[
         TextField(

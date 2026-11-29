@@ -131,4 +131,27 @@ void main() {
       workspace.dispose();
     },
   );
+  testWidgets(
+    'catatanku demo bisa dibuka dan terisolasi dari sesi sebelumnya',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final workspace = Workspace(null, await SharedPreferences.getInstance());
+      workspace.startDemo(false);
+      await tester.pumpWidget(Seruma(workspace: workspace));
+      await tester.tap(find.text('Catatanku'));
+      await tester.pumpAndSettle();
+      expect(find.text('PIN enam angka'), findsOneWidget);
+      expect(find.text('Buka atau buat Catatanku'), findsOneWidget);
+      workspace.demoNotes = 'rekaman terenkripsi uji';
+      workspace.startDemo(true);
+      await tester.pumpAndSettle();
+      expect(find.text('PIN enam angka'), findsNothing);
+      expect(workspace.demoNotes, isNotNull);
+      workspace.stopDemo();
+      await tester.pumpAndSettle();
+      expect(workspace.demoNotes, isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      workspace.dispose();
+    },
+  );
 }

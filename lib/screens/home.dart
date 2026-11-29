@@ -1930,6 +1930,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             2 => Notes(
               key: ValueKey(w.demo ? 'demo' : w.owner),
               owner: w.demo ? null : w.owner,
+              demoWorkspace: w.demo ? w : null,
             ),
             3 => help(),
             _ => workerToday(),
