@@ -1,15 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:seruma/core/design.dart';
+import 'package:seruma/core/workspace.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:seruma/main.dart';
 
 void main() {
   testWidgets('menampilkan halaman awal seruma', (tester) async {
-    await tester.pumpWidget(const Seruma());
+    SharedPreferences.setMockInitialValues({});
+    final workspace = Workspace(null, await SharedPreferences.getInstance());
+    await tester.pumpWidget(Seruma(workspace: workspace));
     expect(find.text('Seruma'), findsOneWidget);
+    expect(find.text('Saya Keluarga'), findsOneWidget);
+    expect(find.text('Saya Pekerja'), findsOneWidget);
+    await tester.ensureVisible(find.text('Coba Mode Demo'));
+    await tester.tap(find.text('Coba Mode Demo'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Sapa Uma'));
     await tester.pumpAndSettle();
     expect(find.text('Halo, aku Uma!'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    workspace.dispose();
   });
   testWidgets('preview mengikuti ukuran ponsel dan membatasi jendela desktop', (
     tester,

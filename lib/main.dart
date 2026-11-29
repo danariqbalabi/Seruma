@@ -33,6 +33,7 @@ class Seruma extends StatefulWidget {
 class _SerumaState extends State<Seruma> {
   StreamSubscription<AuthState>? subscription;
   bool login = false;
+  bool? preferredFamily;
   bool recovering = false;
 
   @override
@@ -81,6 +82,7 @@ class _SerumaState extends State<Seruma> {
       page = Home(
         key: ValueKey(current.demo ? 'demo' : current.owner),
         workspace: current,
+        preferredFamily: preferredFamily,
       );
     } else if (login) {
       page = SignIn(
@@ -89,7 +91,10 @@ class _SerumaState extends State<Seruma> {
       );
     } else {
       page = Welcome(
-        start: () => setState(() => login = true),
+        start: (family) => setState(() {
+          preferredFamily = family;
+          login = true;
+        }),
         demo: current.startDemo,
       );
     }

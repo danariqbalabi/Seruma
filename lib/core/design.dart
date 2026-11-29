@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 const ink = Color(0xff1e3a55);
 const cream = Color(0xffffffff);
@@ -130,16 +131,35 @@ class MobilePreview extends StatelessWidget {
   );
 }
 
+class HandoffIcon extends StatelessWidget {
+  const HandoffIcon(this.name, {super.key, this.size = 24, this.color});
+  final String name;
+  final double size;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => SvgPicture.asset(
+    'assets/handoff/$name.svg',
+    width: size,
+    height: size,
+    excludeFromSemantics: true,
+    colorFilter: ColorFilter.mode(
+      color ?? IconTheme.of(context).color ?? ink,
+      BlendMode.srcIn,
+    ),
+  );
+}
+
 class HandoffGradient extends StatelessWidget {
   const HandoffGradient({
     super.key,
     required this.child,
     this.radius = 28,
-    this.toolbar = false,
+    this.welcome = false,
   });
   final Widget child;
   final double radius;
-  final bool toolbar;
+  final bool welcome;
 
   @override
   Widget build(BuildContext context) => ClipRRect(
@@ -147,34 +167,38 @@ class HandoffGradient extends StatelessWidget {
     child: DecoratedBox(
       decoration: const BoxDecoration(
         gradient: LinearGradient(
-          colors: [Color(0xff1f6fb8), Color(0xff1a7499)],
+          begin: Alignment(-.268, -1),
+          end: Alignment(.268, 1),
+          colors: [Color(0xff1f6fb8), Color(0xff1a7499), Color(0xff157a7a)],
+          stops: [0, .55, 1],
         ),
       ),
       child: Stack(
         children: [
-          if (!toolbar) ...[
-            const Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0x00157478), Color(0xff147478)],
-                  ),
-                ),
+          Positioned(
+            right: welcome ? -160 : -120,
+            top: welcome ? -80 : 150,
+            child: Container(
+              width: welcome ? 420 : 360,
+              height: welcome ? 340 : 260,
+              decoration: BoxDecoration(
+                color: const Color(0x0fffffff),
+                borderRadius: BorderRadius.circular(250),
               ),
             ),
-            const Positioned(
-              top: 28,
-              right: -174,
-              child: _GradientCircle(size: 280, color: Color(0x12ffffff)),
+          ),
+          Positioned(
+            left: welcome ? -180 : -140,
+            top: welcome ? 360 : -120,
+            child: Container(
+              width: welcome ? 420 : 320,
+              height: welcome ? 320 : 260,
+              decoration: BoxDecoration(
+                color: const Color(0x1a001e3c),
+                borderRadius: BorderRadius.circular(250),
+              ),
             ),
-            const Positioned(
-              bottom: -198,
-              left: -105,
-              child: _GradientCircle(size: 315, color: Color(0x12113769)),
-            ),
-          ],
+          ),
           child,
         ],
       ),
@@ -182,106 +206,221 @@ class HandoffGradient extends StatelessWidget {
   );
 }
 
-class _GradientCircle extends StatelessWidget {
-  const _GradientCircle({required this.size, required this.color});
-  final double size;
-  final Color color;
-  @override
-  Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(shape: BoxShape.circle, color: color),
-  );
-}
-
 class Welcome extends StatelessWidget {
   const Welcome({super.key, this.start, this.demo});
-  final VoidCallback? start;
+  final void Function(bool? family)? start;
   final ValueChanged<bool>? demo;
 
   @override
   Widget build(BuildContext context) => Scaffold(
     body: HandoffGradient(
       radius: 0,
+      welcome: true,
       child: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 440),
-            child: ListView(
-              shrinkWrap: true,
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 28),
-              children: [
-                const UmaMascot(size: 146),
-                const SizedBox(height: 12),
-                const Text(
-                  'Seruma',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 28,
-                    fontWeight: FontWeight.w700,
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 72, 24, 32),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: 390,
+                  minHeight: (constraints.maxHeight - 104).clamp(
+                    0.0,
+                    double.infinity,
                   ),
                 ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Hubungan kerja yang jelas untuk keluarga dan pekerja',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 15,
-                    height: 1.55,
-                  ),
-                ),
-                if (demo != null) ...[
-                  const SizedBox(height: 32),
-                  const Text(
-                    'Coba mode demo',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  _RoleTile(
-                    icon: Icons.home_outlined,
-                    title: 'Demo keluarga',
-                    subtitle: 'Pemberi kerja',
-                    color: brand,
-                    fill: blueWash,
-                    onTap: () => demo!(true),
-                  ),
-                  const SizedBox(height: 10),
-                  _RoleTile(
-                    icon: Icons.person_outline_rounded,
-                    title: 'Demo pekerja',
-                    subtitle: 'PRT / ART',
-                    color: teal,
-                    fill: mint,
-                    onTap: () => demo!(false),
-                  ),
-                ],
-                if (start != null) ...[
-                  const SizedBox(height: 16),
-                  TextButton(
-                    onPressed: start,
-                    style: TextButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      minimumSize: const Size(48, 48),
-                    ),
-                    child: const Text(
-                      'Masuk atau daftar',
-                      style: TextStyle(
-                        decoration: TextDecoration.underline,
-                        decorationColor: Colors.white,
+                child: IntrinsicHeight(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 88,
+                          height: 88,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(28),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x40082846),
+                                blurRadius: 32,
+                                offset: Offset(0, 14),
+                              ),
+                            ],
+                          ),
+                          alignment: Alignment.center,
+                          child: const HandoffIcon(
+                            'home',
+                            size: 44,
+                            color: brand,
+                          ),
+                        ),
                       ),
-                    ),
+                      const SizedBox(height: 24),
+                      const Text(
+                        'Seruma',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 26,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      const Text(
+                        'Hubungan kerja yang jelas untuk keluarga dan pekerja',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Color(0xfff0f6fd),
+                          fontSize: 15,
+                          height: 1.5,
+                        ),
+                      ),
+                      if (start != null || demo != null) ...[
+                        const Spacer(),
+                        const SizedBox(height: 32),
+                        if (start != null) ...[
+                          _RoleTile(
+                            icon: 'home',
+                            title: 'Saya Keluarga',
+                            subtitle: 'Pemberi kerja',
+                            color: brand,
+                            fill: blueWash,
+                            onTap: () => start!(true),
+                          ),
+                          const SizedBox(height: 12),
+                          _RoleTile(
+                            icon: 'user',
+                            title: 'Saya Pekerja',
+                            subtitle: 'PRT / ART',
+                            color: teal,
+                            fill: mint,
+                            onTap: () => start!(false),
+                          ),
+                          const SizedBox(height: 20),
+                        ],
+                        if (demo != null)
+                          OutlinedButton.icon(
+                            onPressed: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => _DemoPicker(onSelect: demo!),
+                              ),
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: Colors.white,
+                              minimumSize: const Size(0, 54),
+                              side: const BorderSide(color: Color(0xaaffffff)),
+                              shape: const StadiumBorder(),
+                            ),
+                            icon: const HandoffIcon(
+                              'play',
+                              size: 18,
+                              color: Colors.white,
+                            ),
+                            label: const Text('Coba Mode Demo'),
+                          ),
+                        if (start != null) ...[
+                          const SizedBox(height: 12),
+                          TextButton(
+                            onPressed: () => start!(null),
+                            style: TextButton.styleFrom(
+                              foregroundColor: Colors.white,
+                              minimumSize: const Size(48, 48),
+                            ),
+                            child: const Text(
+                              'Sudah punya akun? Masuk',
+                              style: TextStyle(
+                                decoration: TextDecoration.underline,
+                                decorationColor: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ],
                   ),
-                ],
-              ],
+                ),
+              ),
             ),
           ),
         ),
+      ),
+    ),
+  );
+}
+
+class _DemoPicker extends StatelessWidget {
+  const _DemoPicker({required this.onSelect});
+  final ValueChanged<bool> onSelect;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(
+      child: ListView(
+        children: [
+          HandoffGradient(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 22),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      IconButton(
+                        tooltip: 'Kembali',
+                        onPressed: () => Navigator.pop(context),
+                        icon: const HandoffIcon('chevl', color: Colors.white),
+                      ),
+                      const SizedBox(width: 12),
+                      const Text(
+                        'Mode Demo',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const Chip(label: Text('Data contoh, tanpa kode OTP')),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              spacing: 12,
+              children: [
+                _RoleTile(
+                  icon: 'home',
+                  title: 'Masuk sebagai Keluarga',
+                  subtitle: 'Bu Rina',
+                  color: brand,
+                  fill: blueWash,
+                  border: true,
+                  onTap: () {
+                    Navigator.pop(context);
+                    onSelect(true);
+                  },
+                ),
+                _RoleTile(
+                  icon: 'user',
+                  title: 'Masuk sebagai Pekerja',
+                  subtitle: 'Sari',
+                  color: teal,
+                  fill: mint,
+                  border: true,
+                  onTap: () {
+                    Navigator.pop(context);
+                    onSelect(false);
+                  },
+                ),
+                const UmaMascot(size: 92),
+              ],
+            ),
+          ),
+        ],
       ),
     ),
   );
@@ -295,8 +434,10 @@ class _RoleTile extends StatelessWidget {
     required this.color,
     required this.fill,
     required this.onTap,
+    this.border = false,
   });
-  final IconData icon;
+  final String icon;
+  final bool border;
   final String title;
   final String subtitle;
   final Color color;
@@ -306,22 +447,25 @@ class _RoleTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
     color: Colors.white,
-    borderRadius: BorderRadius.circular(20),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(22),
+      side: border ? const BorderSide(color: line) : BorderSide.none,
+    ),
     clipBehavior: Clip.antiAlias,
     child: InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(16),
         child: Row(
           children: [
             DecoratedBox(
               decoration: BoxDecoration(
                 color: fill,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(18),
               ),
               child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Icon(icon, color: color),
+                padding: const EdgeInsets.all(14),
+                child: HandoffIcon(icon, color: color, size: 28),
               ),
             ),
             const SizedBox(width: 12),
@@ -332,8 +476,8 @@ class _RoleTile extends StatelessWidget {
                   Text(
                     title,
                     style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   Text(
@@ -343,7 +487,7 @@ class _RoleTile extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: muted),
+            const HandoffIcon('chevr', color: Color(0xff8193a6), size: 22),
           ],
         ),
       ),

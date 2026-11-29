@@ -9,8 +9,10 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final workspace = Workspace(null, await SharedPreferences.getInstance());
     await tester.pumpWidget(Seruma(workspace: workspace));
-    await tester.scrollUntilVisible(find.text('Demo pekerja'), 200);
-    await tester.tap(find.text('Demo pekerja'));
+    await tester.ensureVisible(find.text('Coba Mode Demo'));
+    await tester.tap(find.text('Coba Mode Demo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Masuk sebagai Pekerja'));
     await tester.pumpAndSettle();
     final task = find.byTooltip('Tandai selesai').first;
     await Scrollable.ensureVisible(tester.element(task), alignment: 0.5);
@@ -39,7 +41,10 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final workspace = Workspace(null, await SharedPreferences.getInstance());
     await tester.pumpWidget(Seruma(workspace: workspace));
-    final demo = find.text('Demo keluarga');
+    await tester.ensureVisible(find.text('Coba Mode Demo'));
+    await tester.tap(find.text('Coba Mode Demo'));
+    await tester.pumpAndSettle();
+    final demo = find.text('Masuk sebagai Keluarga');
     await tester.ensureVisible(demo);
     await tester.tap(demo);
     await tester.pumpAndSettle();
