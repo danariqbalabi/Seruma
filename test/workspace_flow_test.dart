@@ -50,9 +50,10 @@ void main() {
     await tester.pumpAndSettle();
     for (final family in [true, false]) {
       if (!family) {
-        await tester.tap(find.byTooltip('Menu demo'));
+        final swap = find.text('Ganti peran');
+        await Scrollable.ensureVisible(tester.element(swap), alignment: 0.5);
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Lihat sebagai pekerja'));
+        await tester.tap(swap);
         await tester.pumpAndSettle();
       }
       for (var i = 0; i < (family ? 5 : 4); i++) {
@@ -150,6 +151,47 @@ void main() {
       workspace.stopDemo();
       await tester.pumpAndSettle();
       expect(workspace.demoNotes, isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      workspace.dispose();
+    },
+  );
+  testWidgets(
+    'profil demo menampilkan ringkasan, privasi, dan aksi ganti peran',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      SharedPreferences.setMockInitialValues({});
+      final workspace = Workspace(null, await SharedPreferences.getInstance());
+      workspace.startDemo(true);
+      await tester.pumpWidget(Seruma(workspace: workspace));
+      await tester.tap(find.byType(NavigationDestination).last);
+      await tester.pumpAndSettle();
+      expect(find.text('Bu Rina'), findsOneWidget);
+      expect(find.text('v1'), findsOneWidget);
+      expect(find.text('Sari'), findsOneWidget);
+
+      await Scrollable.ensureVisible(
+        tester.element(find.text('Privasi & data')),
+        alignment: 0.5,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Privasi & data'));
+      await tester.pumpAndSettle();
+      expect(find.text('Data rumah tangga'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      await Scrollable.ensureVisible(
+        tester.element(find.text('Ganti peran')),
+        alignment: 0.5,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ganti peran'));
+      await tester.pumpAndSettle();
+      expect(workspace.family, isFalse);
+      expect(find.text('Halo, Sari'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
       workspace.dispose();
     },

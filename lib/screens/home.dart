@@ -15,6 +15,7 @@ import 'rights.dart';
 import 'proofs.dart';
 import 'agreement_wizard.dart';
 import 'notes.dart';
+import 'profile.dart';
 
 const when = EntryField('date', 'Tanggal', date: true);
 const note = EntryField('note', 'Keterangan');
@@ -1625,23 +1626,273 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     ],
   ];
 
-  Widget settings() => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      section('Profil', w.data['name'] as String?),
-      ...relationshipActions(),
-      if (!w.demo && w.data['paired'] == true && !w.ended)
-        button('Akhiri hubungan kerja', () async {
-          if (await confirm(
-            'Akhiri hubungan kerja?',
-            'Kedua akun tetap bisa melihat riwayat. Tugas dan pembayaran baru ditutup.',
-          )) {
-            await w.act('end');
-          }
-        }),
-      if (!w.demo) button('Keluar', () => w.client!.auth.signOut()),
-    ],
-  );
+  Future<void> profilePage(String title, List<Widget> children) =>
+      Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => Scaffold(
+            appBar: AppBar(title: Text(title)),
+            body: ListView(
+              padding: const EdgeInsets.all(20),
+              children: children,
+            ),
+          ),
+        ),
+      );
+
+  Future<void> profileInvite() async {
+    if (w.demo || w.data['paired'] == true) {
+      await profilePage('Kode undangan', [
+        panel([const Text('Pekerja sudah terhubung dengan rumah tangga ini.')]),
+      ]);
+      return;
+    }
+    if (w.ended) return;
+    if (w.data['invite'] == null && !await w.act('invite')) return;
+    if (!mounted) return;
+    final code = w.data['invite'] as String?;
+    if (code == null) return;
+    await profilePage('Kode undangan', [
+      panel([
+        const Text(
+          'Bagikan kode ini ke pekerja. Kode berlaku 24 jam dan sekali pakai.',
+        ),
+        SelectableText(
+          code,
+          style: const TextStyle(
+            fontSize: 30,
+            letterSpacing: 3,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        button('Salin kode', () async {
+          await Clipboard.setData(ClipboardData(text: code));
+          if (mounted) message('Kode disalin.');
+        }, primary: true),
+      ]),
+    ]);
+  }
+
+  Future<void> profileArchives(List<Data> agreements) =>
+      profilePage('Unduh arsip PDF', [
+        if (agreements.isEmpty)
+          panel([const Text('Belum ada perjanjian yang siap dibagikan.')])
+        else
+          for (final agreement in agreements)
+            ProfileRow(
+              icon: 'doccheck',
+              title: agreement['data']['title'] as String,
+              subtitle: label(agreement['status']),
+              onTap: () => exportDocument(context, w, agreement),
+            ),
+        if (!w.demo) ...[
+          const SizedBox(height: 12),
+          button('Arsip hubungan kerja', archives),
+          button('Cocokkan dokumen', verifyDocument),
+        ],
+      ]);
+
+  Future<void> profilePrivacy() => profilePage('Privasi & data', [
+    panel([
+      const Text(
+        'Data rumah tangga',
+        style: TextStyle(fontWeight: FontWeight.w700),
+      ),
+      const Text(
+        'Tugas, izin, perjanjian, dan pembayaran dibagikan kepada keluarga dan pekerja yang terhubung. Foto bukti tugas dihapus setelah tujuh hari.',
+      ),
+    ]),
+    panel([
+      const Text('Catatanku', style: TextStyle(fontWeight: FontWeight.w700)),
+      const Text(
+        'Catatan pribadi pekerja dienkripsi dan disimpan di perangkat. Pekerja mengendalikan catatan yang ingin dibagikan.',
+      ),
+    ]),
+    panel([
+      const Text(
+        'Riwayat setelah berakhir',
+        style: TextStyle(fontWeight: FontWeight.w700),
+      ),
+      const Text(
+        'Setelah hubungan kerja berakhir, kedua pihak masih bisa membuka riwayat dan mengekspor perjanjian.',
+      ),
+    ]),
+  ]);
+
+  Future<void> profileNotifications() {
+    final pending = w
+        .records('leave')
+        .where((row) => row['status'] == 'pending')
+        .length;
+    final discussions = w
+        .records('payment')
+        .where((row) => row['status'] == 'discussion')
+        .length;
+    return profilePage('Notifikasi', [
+      if (pending == 0 && discussions == 0)
+        panel([
+          const Text('Belum ada pemberitahuan yang perlu ditindaklanjuti.'),
+        ]),
+      if (pending > 0)
+        panel([Text('$pending pengajuan izin menunggu jawaban.')]),
+      if (discussions > 0)
+        panel([Text('$discussions pembayaran sedang dibahas.')]),
+    ]);
+  }
+
+  Widget settings() {
+    final name = w.demo ? 'Bu Rina' : w.data['name'] as String? ?? 'Keluarga';
+    final paired = w.data['paired'] == true;
+    final agreements = w
+        .records('agreement')
+        .where((row) => ['active', 'superseded'].contains(row['status']))
+        .toList();
+    final active = agreements
+        .where((row) => row['status'] == 'active')
+        .firstOrNull;
+    final start = DateTime.tryParse(active?['data']['date'] as String? ?? '');
+    final joined = start == null
+        ? null
+        : 'Sejak ${DateFormat('d MMMM y', 'id_ID').format(start)}';
+    final worker = w.demo ? 'Sari' : 'Pekerja terhubung';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ProfileHeader(
+          name: name,
+          initial: w.demo ? 'R' : name.characters.first.toUpperCase(),
+          workers: paired && !w.ended ? '1' : '0',
+          tenure: start == null
+              ? '-'
+              : '${serviceMonths(start, DateTime.now())} bln',
+          agreementVersion: active == null ? '-' : 'v${agreements.length}',
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 10,
+            children: [
+              const Text(
+                'Pekerja',
+                style: TextStyle(color: muted, fontWeight: FontWeight.w600),
+              ),
+              if (paired)
+                ProfileRow(
+                  icon: 'user',
+                  title: worker,
+                  subtitle: w.ended
+                      ? 'Hubungan kerja berakhir'
+                      : joined ?? 'Terhubung dengan rumah tangga',
+                  avatar: w.demo ? 'S' : 'P',
+                  onTap: () => profilePage('Data pekerja', [
+                    panel([
+                      Text(
+                        worker,
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        joined ?? 'Tanggal mulai tersedia setelah ada perjanjian aktif.',
+                      ),
+                      if (active != null)
+                        Text(
+                          'Upah bulanan ${rupiah.format(active['data']['amount'])}',
+                        ),
+                    ]),
+                    if (active != null)
+                      button('Lihat perjanjian', () => openWorkerAgreement()),
+                  ]),
+                ),
+              if (!w.ended)
+                ProfileRow(
+                  icon: 'key',
+                  title: 'Kode undangan',
+                  onTap: w.busy ? null : profileInvite,
+                ),
+              const Padding(
+                padding: EdgeInsets.only(top: 12),
+                child: Text(
+                  'Lainnya',
+                  style: TextStyle(color: muted, fontWeight: FontWeight.w600),
+                ),
+              ),
+              ProfileRow(
+                icon: 'megaphone',
+                title: 'Lapor ke RT/RW',
+                onTap: () {
+                  if (active == null) {
+                    message('Buat dan sepakati perjanjian terlebih dahulu.');
+                  } else {
+                    unawaited(exportDocument(context, w, active));
+                  }
+                },
+              ),
+              ProfileRow(
+                icon: 'archive',
+                title: 'Unduh arsip PDF',
+                onTap: () => profileArchives(agreements),
+              ),
+              ProfileRow(
+                icon: 'lock',
+                title: 'Privasi & data',
+                onTap: profilePrivacy,
+              ),
+              ProfileRow(
+                icon: 'bell',
+                title: 'Notifikasi',
+                onTap: profileNotifications,
+              ),
+              if (w.demo)
+                ProfileRow(
+                  icon: 'swap',
+                  title: 'Ganti peran',
+                  demo: true,
+                  onTap: () {
+                    setState(() => tab = 0);
+                    w.startDemo(false);
+                  },
+                ),
+              if (!w.demo && paired && !w.ended)
+                ProfileRow(
+                  icon: 'logout',
+                  title: 'Akhiri hubungan kerja',
+                  onTap: w.busy
+                      ? null
+                      : () async {
+                          if (await confirm(
+                            'Akhiri hubungan kerja?',
+                            'Kedua akun tetap bisa melihat riwayat. Tugas dan pembayaran baru ditutup.',
+                          )) {
+                            await w.act('end');
+                          }
+                        },
+                ),
+              if (!w.demo && w.ended) ...relationshipActions(),
+              TextButton.icon(
+                style: TextButton.styleFrom(
+                  foregroundColor: coral,
+                  minimumSize: const Size(0, 52),
+                ),
+                onPressed: w.busy
+                    ? null
+                    : () {
+                        if (w.demo) {
+                          w.stopDemo();
+                        } else {
+                          unawaited(w.client!.auth.signOut());
+                        }
+                      },
+                icon: const HandoffIcon('logout', size: 20, color: coral),
+                label: Text(w.demo ? 'Keluar dari demo' : 'Keluar'),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 
   Future<void> openHelp(Uri uri) async {
     try {
@@ -1935,7 +2186,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             3 => help(),
             _ => workerToday(),
           };
-    final hasHero = linked && (tab == 0 || !isFamily && tab == 1);
+    final hasHero =
+        linked && (tab == 0 || isFamily && tab == 4 || !isFamily && tab == 1);
     final screen = Scaffold(
       appBar: hasHero
           ? null
