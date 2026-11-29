@@ -132,9 +132,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           title,
           style: const TextStyle(
             color: ink,
-            fontWeight: FontWeight.w900,
-            fontSize: 28,
-            letterSpacing: -1,
+            fontWeight: FontWeight.w700,
+            fontSize: 20,
             height: 1.15,
           ),
         ),
@@ -152,7 +151,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
 
   Widget panel(List<Widget> children, {Color? color}) => Card(
     color: color,
-    margin: const EdgeInsets.only(bottom: 12),
+    margin: const EdgeInsets.only(bottom: 8),
     child: Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -163,89 +162,202 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     ),
   );
 
-  Widget taskSummary({
-    required String title,
-    required String count,
-    required int done,
-    required int total,
-    String? detail,
-    VoidCallback? open,
-  }) => Container(
-    padding: const EdgeInsets.all(18),
-    margin: const EdgeInsets.only(bottom: 14),
-    decoration: BoxDecoration(
-      color: brand,
-      borderRadius: BorderRadius.circular(22),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+  Widget taskSummary(
+    DateTime date,
+    List<Data> rows, {
+    bool ring = false,
+    VoidCallback? action,
+    Widget? trailing,
+  }) {
+    final done = rows.where((row) => row['status'] == 'done').length;
+    final progress = rows.isEmpty ? 0.0 : done / rows.length;
+    final stats = Row(
       children: [
-        Row(
+        for (final (slot, icon, color, fill) in [
+          ('Pagi', Icons.wb_twilight_rounded, teal, mint),
+          ('Siang', Icons.light_mode_outlined, brand, blueWash),
+          ('Sore', Icons.wb_cloudy_outlined, muted, const Color(0xffeff3f8)),
+        ])
+          Expanded(
+            child: Builder(
+              builder: (_) {
+                final items = rows.where((row) => row['data']['slot'] == slot);
+                return Column(
+                  children: [
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: fill,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(7),
+                        child: Icon(icon, size: 17, color: color),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${items.where((row) => row['status'] == 'done').length}/${items.length}',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: color,
+                      ),
+                    ),
+                    Text(
+                      slot,
+                      style: const TextStyle(fontSize: 11, color: muted),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+      ],
+    );
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(15),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                color: Color(0xff287185),
-                borderRadius: BorderRadius.all(Radius.circular(12)),
-              ),
-              child: Padding(
-                padding: EdgeInsets.all(10),
-                child: Icon(
-                  Icons.checklist_rounded,
-                  color: Colors.white,
-                  size: 21,
+            Row(
+              children: [
+                if (ring) ...[
+                  SizedBox.square(
+                    dimension: 62,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      fit: StackFit.expand,
+                      children: [
+                        CircularProgressIndicator(
+                          value: progress,
+                          strokeWidth: 6,
+                          color: teal,
+                          backgroundColor: line,
+                          semanticsLabel: 'Progres tugas',
+                        ),
+                        Center(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              '$done/${rows.length}',
+                              style: const TextStyle(
+                                color: teal,
+                                fontSize: 17,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        DateFormat('EEEE, d MMM', 'id_ID').format(date),
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      if (ring) const SizedBox(height: 3),
+                      if (ring)
+                        Text(
+                          '$done dari ${rows.length} selesai',
+                          style: const TextStyle(fontSize: 12, color: muted),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
+                if (action != null)
+                  IconButton(
+                    tooltip: 'Buka tugas',
+                    onPressed: action,
+                    icon: const Icon(Icons.chevron_right_rounded, color: brand),
+                  ),
+                ?trailing,
+              ],
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                title,
-                style: const TextStyle(
-                  color: Color(0xffdaf1ef),
-                  fontWeight: FontWeight.w700,
-                ),
+            if (!ring) ...[
+              Row(
+                children: [
+                  Text(
+                    '$done dari ${rows.length} selesai',
+                    style: const TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: LinearProgressIndicator(
+                      value: progress,
+                      minHeight: 7,
+                      borderRadius: BorderRadius.circular(8),
+                      color: brand,
+                      backgroundColor: blueWash,
+                      semanticsLabel: 'Progres tugas',
+                    ),
+                  ),
+                ],
               ),
-            ),
-            if (open != null)
-              IconButton(
-                tooltip: 'Buka tugas',
-                onPressed: open,
-                color: Colors.white,
-                icon: const Icon(Icons.arrow_forward_rounded),
-              ),
+              const Divider(height: 21),
+              stats,
+            ],
           ],
         ),
-        const SizedBox(height: 13),
-        Text(
-          count,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 29,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -1,
-          ),
-        ),
-        const SizedBox(height: 12),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(6),
-          child: LinearProgressIndicator(
-            value: total == 0 ? 0 : done / total,
-            minHeight: 6,
-            color: const Color(0xffa9e6c2),
-            backgroundColor: const Color(0xff4b8390),
-            semanticsLabel: 'Progres tugas, $done dari $total selesai',
-          ),
-        ),
-        if (detail != null) ...[
-          const SizedBox(height: 12),
-          Text(
-            detail,
-            style: const TextStyle(color: Color(0xffe2f2f0), height: 1.45),
-          ),
-        ],
-      ],
+      ),
+    );
+  }
+
+  Widget hero(List<Widget> children) => HandoffGradient(
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: children,
+      ),
     ),
   );
+
+  Widget shortcut(IconData icon, String title, VoidCallback? action) =>
+      Expanded(
+        child: Column(
+          children: [
+            IconButton.filled(
+              tooltip: title,
+              onPressed: action,
+              style: IconButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: brand,
+                disabledBackgroundColor: const Color(0xffc5d9e6),
+                disabledForegroundColor: const Color(0xff526e7e),
+                minimumSize: const Size(52, 52),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+              icon: Icon(icon),
+            ),
+            const SizedBox(height: 5),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      );
 
   Widget statusTag(String text, {bool done = false}) => Align(
     alignment: Alignment.centerLeft,
@@ -308,89 +420,169 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     final tasks = w
         .records('task')
         .where((r) => r['data']['date'] == dateText(today));
-    final completed = tasks.where((r) => r['status'] == 'done').length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        section('Beranda', w.data['name'] as String?),
-        taskSummary(
-          title: 'Tugas hari ini',
-          count: '$completed dari ${tasks.length} selesai',
-          done: completed,
-          total: tasks.length,
-          detail: pending == 0
-              ? null
-              : '$pending pengajuan izin menunggu jawaban.',
-          open: () => setState(() {
-            taskDate = today;
-            tab = 1;
-          }),
-        ),
-        if (active != null && !w.ended)
-          panel([
-            const Row(
-              children: [
-                Icon(
-                  Icons.account_balance_wallet_outlined,
-                  color: brand,
-                  size: 20,
+        hero([
+          taskSummary(
+            today,
+            tasks.toList(),
+            action: () => setState(() {
+              taskDate = today;
+              tab = 1;
+            }),
+          ),
+          const Text(
+            'Layanan',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              shortcut(
+                Icons.playlist_add_rounded,
+                'Tambah tugas',
+                w.ended || w.busy ? null : () => addTask(dateText(today)),
+              ),
+              shortcut(
+                Icons.payments_outlined,
+                'Catat kasbon',
+                w.ended || w.busy || w.data['paired'] != true
+                    ? null
+                    : addAdvance,
+              ),
+              shortcut(
+                Icons.calculate_outlined,
+                'Hitung THR',
+                active == null ? null : () => openRights(active),
+              ),
+              shortcut(
+                Icons.campaign_outlined,
+                'Lapor RT/RW',
+                active == null
+                    ? null
+                    : () => exportDocument(context, w, active),
+              ),
+            ],
+          ),
+        ]),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              section('Perlu tindakan'),
+              if (pending > 0) ...leaveCards(),
+              if (active != null && !w.ended)
+                panel([
+                  const Row(
+                    children: [
+                      Icon(
+                        Icons.account_balance_wallet_outlined,
+                        color: brand,
+                        size: 20,
+                      ),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Pengingat upah',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 18,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  Text(
+                    recorded('Gaji', dateText(today).substring(0, 7))
+                        ? 'Gaji bulan ini sudah dicatat.'
+                        : 'Belum ada catatan gaji bulan ini.',
+                  ),
+                  Text(
+                    recorded('THR', today.year.toString())
+                        ? 'THR tahun ini sudah dicatat.'
+                        : 'Periksa rencana pembayaran THR tahun ini.',
+                  ),
+                  button('Lihat upah', () => setState(() => tab = 3)),
+                ], color: const Color(0xffebf5ef)),
+              if (w.data['paired'] != true && !w.ended)
+                panel([
+                  const Text(
+                    'Undang pekerja',
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+                  ),
+                  const Text(
+                    'Bagikan kode ke orang yang akan bergabung. Kode berlaku 24 jam dan hanya bisa dipakai sekali.',
+                  ),
+                  if (w.data['invite'] case final String code) ...[
+                    SelectableText(
+                      code,
+                      style: const TextStyle(
+                        fontSize: 30,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 3,
+                      ),
+                    ),
+                    button('Salin kode', () async {
+                      await Clipboard.setData(ClipboardData(text: code));
+                      if (mounted) message('Kode disalin.');
+                    }),
+                  ],
+                  button(
+                    'Buat kode undangan',
+                    () => w.act('invite'),
+                    primary: true,
+                  ),
+                ]),
+              if (pending == 0 && w.records('leave').isEmpty)
+                panel([
+                  const Text(
+                    'Belum ada pengajuan izin.',
+                    style: TextStyle(color: muted),
+                  ),
+                ])
+              else if (pending == 0)
+                ...leaveCards(),
+              section('Hubungan kerja sehat'),
+              for (final (icon, title, ready) in [
+                (
+                  Icons.event_available_outlined,
+                  'Jadwal tugas dibuat',
+                  w.records('task').isNotEmpty,
                 ),
-                SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Pengingat upah',
-                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
+                (
+                  Icons.group_add_outlined,
+                  'Pekerja bergabung',
+                  w.data['paired'] == true,
+                ),
+                (
+                  Icons.description_outlined,
+                  'Kesepakatan aktif',
+                  active != null,
+                ),
+              ])
+                Card(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  child: ListTile(
+                    leading: Icon(icon, color: muted),
+                    title: Text(title),
+                    trailing: Icon(
+                      ready
+                          ? Icons.check_circle_outline_rounded
+                          : Icons.radio_button_unchecked_rounded,
+                      color: ready ? teal : muted,
+                      semanticLabel: ready ? 'Sudah' : 'Belum',
+                    ),
                   ),
                 ),
-              ],
-            ),
-            Text(
-              recorded('Gaji', dateText(today).substring(0, 7))
-                  ? 'Gaji bulan ini sudah dicatat.'
-                  : 'Belum ada catatan gaji bulan ini.',
-            ),
-            Text(
-              recorded('THR', today.year.toString())
-                  ? 'THR tahun ini sudah dicatat.'
-                  : 'Periksa rencana pembayaran THR tahun ini.',
-            ),
-            button('Lihat upah', () => setState(() => tab = 3)),
-          ], color: const Color(0xffebf5ef)),
-        if (w.data['paired'] != true && !w.ended)
-          panel([
-            const Text(
-              'Undang pekerja',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
-            ),
-            const Text(
-              'Bagikan kode ke orang yang akan bergabung. Kode berlaku 24 jam dan hanya bisa dipakai sekali.',
-            ),
-            if (w.data['invite'] case final String code) ...[
-              SelectableText(
-                code,
-                style: const TextStyle(
-                  fontSize: 30,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 3,
-                ),
-              ),
-              button('Salin kode', () async {
-                await Clipboard.setData(ClipboardData(text: code));
-                if (mounted) message('Kode disalin.');
-              }),
             ],
-            button('Buat kode undangan', () => w.act('invite'), primary: true),
-          ]),
-        section('Pengajuan izin'),
-        if (w.records('leave').isEmpty)
-          panel([
-            const Text(
-              'Belum ada pengajuan izin.',
-              style: TextStyle(color: muted),
-            ),
-          ])
-        else
-          ...leaveCards(),
+          ),
+        ),
       ],
     );
   }
@@ -460,57 +652,201 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     ),
   );
 
+  Future<void> addTask(String date) => form(
+    'Tugas baru',
+    'task',
+    const [
+      EntryField(
+        'repeat',
+        'Pengulangan',
+        options: ['Sekali', 'Harian selama 7 hari', 'Mingguan selama 4 minggu'],
+      ),
+      EntryField('title', 'Nama tugas'),
+      EntryField('slot', 'Waktu', options: ['Pagi', 'Siang', 'Sore']),
+    ],
+    {'date': date},
+  );
+
+  Future<void> addAdvance() => form(
+    'Kasbon untuk dikonfirmasi',
+    'advance',
+    const [amount, EntryField('date', 'Tanggal potong gaji', date: true), note],
+  );
+
+  Future<void> openRights(Data agreement) => Navigator.push<void>(
+    context,
+    MaterialPageRoute(
+      builder: (_) => RightsEstimate(
+        wage: agreement['data']['amount'] as int,
+        start: DateTime.parse(agreement['data']['date'] as String),
+      ),
+    ),
+  );
+
+  Future<void> pickTaskDate() async {
+    final selected = await showDatePicker(
+      context: context,
+      initialDate: taskDate,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(DateTime.now().year + 3),
+    );
+    if (selected != null && mounted) setState(() => taskDate = selected);
+  }
+
+  Widget workerToday() {
+    final rows = w
+        .records('task')
+        .where((row) => row['data']['date'] == dateText(taskDate))
+        .toList();
+    final done = rows.where((row) => row['status'] == 'done').toList();
+    final open = rows.where((row) => row['status'] != 'done');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        hero([
+          taskSummary(
+            taskDate,
+            rows,
+            ring: true,
+            trailing: IconButton(
+              tooltip: 'Dengarkan tugas',
+              onPressed: rows.isEmpty
+                  ? null
+                  : () => speak(
+                      rows
+                          .map(
+                            (row) =>
+                                "${row['data']['slot']}, ${row['data']['title']}",
+                          )
+                          .join('. '),
+                    ),
+              style: IconButton.styleFrom(
+                backgroundColor: blueWash,
+                foregroundColor: brand,
+              ),
+              icon: const Icon(Icons.volume_up_outlined),
+            ),
+          ),
+        ]),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: pickTaskDate,
+                  icon: const Icon(Icons.calendar_today_outlined, size: 17),
+                  label: const Text('Pilih tanggal'),
+                ),
+              ),
+              if (rows.isEmpty) ...[
+                const UmaMascot(size: 86),
+                const Text(
+                  'Belum ada tugas untuk tanggal ini.',
+                  textAlign: TextAlign.center,
+                ),
+              ],
+              for (final row in open)
+                Card(
+                  margin: const EdgeInsets.only(bottom: 9),
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 4,
+                    ),
+                    leading: const CircleAvatar(
+                      backgroundColor: blueWash,
+                      foregroundColor: brand,
+                      child: Icon(Icons.checklist_rounded),
+                    ),
+                    title: Text(
+                      row['data']['title'] as String,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    subtitle: Text(
+                      w.queued(row['id'] as String)
+                          ? 'Menunggu dikirim'
+                          : row['data']['slot'] as String,
+                    ),
+                    trailing: IconButton.outlined(
+                      tooltip: 'Tandai selesai',
+                      onPressed:
+                          w.busy || w.ended || w.queued(row['id'] as String)
+                          ? null
+                          : () => w.act('done', {'id': row['id']}),
+                      style: IconButton.styleFrom(
+                        foregroundColor: teal,
+                        side: const BorderSide(color: Color(0xffb5d4f4)),
+                        minimumSize: const Size(48, 48),
+                      ),
+                      icon: const Icon(Icons.check_rounded),
+                    ),
+                  ),
+                ),
+              if (done.isNotEmpty)
+                Card(
+                  color: const Color(0xfff4f7fa),
+                  margin: const EdgeInsets.only(bottom: 10),
+                  child: ExpansionTile(
+                    leading: const Icon(
+                      Icons.check_circle_outline,
+                      color: teal,
+                    ),
+                    title: Text(
+                      '${done.length} sudah selesai',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    children: [
+                      for (final row in done)
+                        ListTile(
+                          title: Text(row['data']['title'] as String),
+                          subtitle: Text(row['data']['slot'] as String),
+                          trailing: proof(row, true),
+                        ),
+                    ],
+                  ),
+                ),
+              if (!w.ended)
+                OutlinedButton.icon(
+                  onPressed: w.busy
+                      ? null
+                      : () => form('Ajukan izin', 'leave', const [
+                          when,
+                          EntryField('note', 'Alasan izin'),
+                        ]),
+                  icon: const Icon(Icons.event_outlined),
+                  label: const Text('Ajukan izin'),
+                ),
+              if (w.records('leave').isNotEmpty) ...[
+                section('Izin saya'),
+                ...leaveCards(),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget tasks() {
     final date = dateText(taskDate);
     final rows = w
         .records('task')
         .where((r) => r['data']['date'] == date)
         .toList();
-    final open = rows
-        .where((r) => r['status'] == 'todo' && !w.queued(r['id'] as String))
-        .toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         section(w.family ? 'Tugas' : 'Hari Ini', w.data['name'] as String?),
-        taskSummary(
-          title: DateFormat('EEEE, d MMMM', 'id_ID').format(taskDate),
-          count: rows.isEmpty
-              ? 'Belum ada tugas'
-              : open.isNotEmpty
-              ? '${open.length} tugas menunggu'
-              : rows.every((row) => row['status'] == 'done')
-              ? 'Semua beres'
-              : 'Menunggu sinkronisasi',
-          done: rows.where((row) => row['status'] == 'done').length,
-          total: rows.length,
-          detail: open.isEmpty
-              ? null
-              : "Berikutnya ? ${open.first['data']['title']}",
-        ),
+        taskSummary(taskDate, rows),
+        const SizedBox(height: 12),
         Wrap(
           spacing: 8,
+          runSpacing: 8,
           children: [
-            button('Pilih tanggal', () async {
-              final selected = await showDatePicker(
-                context: context,
-                initialDate: taskDate,
-                firstDate: DateTime(2020),
-                lastDate: DateTime(DateTime.now().year + 3),
-              );
-              if (selected != null && mounted) {
-                setState(() => taskDate = selected);
-              }
-            }),
-            if (!w.family && rows.isNotEmpty)
-              button(
-                'Dengarkan tugas',
-                () => speak(
-                  rows
-                      .map((r) => '${r['data']['slot']}, ${r['data']['title']}')
-                      .join('. '),
-                ),
-              ),
+            button('Pilih tanggal', pickTaskDate),
             if (!w.ended && w.family)
               button(
                 'Pakai paket tugas',
@@ -527,41 +863,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                   {'date': date},
                 ),
               ),
-            if (!w.ended && w.family)
-              button(
-                'Tambah tugas',
-                () => form(
-                  'Tugas baru',
-                  'task',
-                  const [
-                    EntryField(
-                      'repeat',
-                      'Pengulangan',
-                      options: [
-                        'Sekali',
-                        'Harian selama 7 hari',
-                        'Mingguan selama 4 minggu',
-                      ],
-                    ),
-                    EntryField('title', 'Nama tugas'),
-                    EntryField(
-                      'slot',
-                      'Waktu',
-                      options: ['Pagi', 'Siang', 'Sore'],
-                    ),
-                  ],
-                  {'date': date},
-                ),
-                primary: true,
-              ),
-            if (!w.ended && !w.family)
-              button(
-                'Ajukan izin',
-                () => form('Ajukan izin', 'leave', const [
-                  when,
-                  EntryField('note', 'Alasan izin'),
-                ]),
-              ),
+            if (!w.ended)
+              button('Tambah tugas', () => addTask(date), primary: true),
           ],
         ),
         if (rows.isEmpty)
@@ -569,16 +872,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             padding: const EdgeInsets.symmetric(vertical: 24),
             child: Column(
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(20),
-                  child: Image.asset(
-                    'assets/uma.png',
-                    width: 110,
-                    height: 110,
-                    fit: BoxFit.cover,
-                    excludeFromSemantics: true,
-                  ),
-                ),
+                const UmaMascot(size: 86),
                 const SizedBox(height: 8),
                 Text(
                   w.family
@@ -609,7 +903,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                     slot,
                     style: const TextStyle(
                       fontSize: 16,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ],
@@ -621,25 +915,18 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                   row['data']['title'] as String,
                   style: const TextStyle(
                     fontSize: 21,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 if (w.queued(row['id'] as String))
                   statusTag('Menunggu dikirim')
                 else if (row['status'] == 'done')
                   statusTag('Selesai', done: true)
-                else if (!w.family && !w.ended)
-                  button(
-                    'Tandai selesai',
-                    () => w.act('done', {'id': row['id']}),
-                    primary: true,
-                  )
                 else
                   statusTag('Belum selesai'),
                 if (row['status'] == 'done') proof(row, !w.family),
               ]),
           ],
-        if (!w.family) ...[section('Izin saya'), ...leaveCards()],
       ],
     );
   }
@@ -648,7 +935,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       section(
-        'Kesepakatan',
+        'Perjanjian kerja',
         'Lingkup dan aturan kerja yang disetujui bersama.',
       ),
       if (w.family && !w.ended)
@@ -679,7 +966,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           ),
           Text(
             row['data']['title'] as String,
-            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
           ),
           Text(
             '${rupiah.format(row['data']['amount'])} · mulai ${row['data']['date']}',
@@ -730,6 +1017,107 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     ],
   );
 
+  Widget workerPay() {
+    final records = w.records('payment').toList();
+    final active = w
+        .records('agreement')
+        .where((row) => row['status'] == 'active')
+        .firstOrNull;
+    final terms = active?['data']['terms'] as Data?;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        hero([
+          if (records.isEmpty)
+            panel([const Text('Belum ada pembayaran tercatat.')])
+          else
+            paymentCard(records.first),
+        ]),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              section('Hak saya'),
+              if (terms != null)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: panel([
+                        const Icon(Icons.schedule, color: brand, size: 20),
+                        Text(
+                          "${terms['hours']} jam per hari",
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        const Text(
+                          'Waktu kerja',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: muted),
+                        ),
+                      ], color: blueWash),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: panel([
+                        const Icon(Icons.event_outlined, color: teal, size: 20),
+                        Text(
+                          "${terms['rest_days']} hari per minggu",
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        const Text(
+                          'Hari libur',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: muted),
+                        ),
+                      ], color: mint),
+                    ),
+                  ],
+                ),
+              if (active != null)
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.calculate_outlined, color: brand),
+                    title: const Text('Estimasi THR dan BPJS'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => openRights(active),
+                  ),
+                ),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.description_outlined, color: brand),
+                  title: const Text('Perjanjian kerja'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: openWorkerAgreement,
+                ),
+              ),
+              ...advanceCards(),
+              if (records.length > 1) section('Riwayat pembayaran'),
+              for (final row in records.skip(1)) paymentCard(row),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  void openWorkerAgreement() => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => AnimatedBuilder(
+        animation: w,
+        builder: (_, _) => Scaffold(
+          appBar: AppBar(title: const Text('Perjanjian kerja')),
+          body: ListView(
+            padding: const EdgeInsets.all(20),
+            children: [agreements()],
+          ),
+        ),
+      ),
+    ),
+  );
+
   Widget payments() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
@@ -742,18 +1130,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
               .records('agreement')
               .where((r) => r['status'] == 'active')
               .take(1))
-        button(
-          'Hitung estimasi THR dan BPJS',
-          () => Navigator.push<void>(
-            context,
-            MaterialPageRoute(
-              builder: (_) => RightsEstimate(
-                wage: active['data']['amount'] as int,
-                start: DateTime.parse(active['data']['date'] as String),
-              ),
-            ),
-          ),
-        ),
+        button('Hitung estimasi THR dan BPJS', () => openRights(active)),
       if (w.family && w.data['paired'] == true && !w.ended)
         button(
           'Catat pembayaran',
@@ -770,89 +1147,68 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           primary: true,
         ),
       if (w.family && w.data['paired'] == true && !w.ended)
-        button(
-          'Catat kasbon',
-          () => form('Kasbon untuk dikonfirmasi', 'advance', const [
-            amount,
-            EntryField('date', 'Tanggal potong gaji', date: true),
-            note,
-          ]),
-        ),
-      if (w.records('advance').isNotEmpty) section('Kasbon'),
-      for (final item in w.records('advance'))
-        panel([
-          Text(
-            rupiah.format(item['data']['amount']),
-            style: const TextStyle(fontSize: 23, fontWeight: FontWeight.bold),
-          ),
-          Text(item['data']['note'] as String),
-          Text(
-            "Tanggal potong ${item['data']['date']} ? ${label(item['status'])}",
-          ),
-          if (!w.family && !w.ended && item['status'] == 'pending')
-            Wrap(
-              spacing: 8,
-              children: [
-                button(
-                  'Setujui potongan',
-                  () => w.act('accept_advance', {'id': item['id']}),
-                ),
-                button(
-                  'Tolak potongan',
-                  () => w.act('decline_advance', {'id': item['id']}),
-                ),
-              ],
-            ),
-          if (w.family && !w.ended && item['status'] == 'approved')
-            button('Catat gaji dengan potongan', () async {
-              final input = await entryForm(
-                context,
-                'Gaji sebelum potongan',
-                const [amount, when, note],
-              );
-              if (input == null || !mounted) return;
-              final net =
-                  (input['amount'] as int) - (item['data']['amount'] as int);
-              if (net <= 0 ||
-                  (input['date'] as String).substring(0, 7) !=
-                      (item['data']['date'] as String).substring(0, 7)) {
-                message(
-                  'Periksa bulan gaji dan pastikan gaji bersih lebih dari nol.',
-                );
-                return;
-              }
-              if (await confirm('Catat gaji bersih?', rupiah.format(net))) {
-                await w.act('payment', {
-                  ...input,
-                  'title': 'Gaji',
-                  'advance_id': item['id'],
-                });
-              }
-            }),
-        ]),
-      if (!w.family)
-        button(
-          'Buka kesepakatan kerja',
-          () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => AnimatedBuilder(
-                animation: w,
-                builder: (_, _) => Scaffold(
-                  appBar: AppBar(title: const Text('Kesepakatan kerja')),
-                  body: ListView(
-                    padding: const EdgeInsets.all(20),
-                    children: [agreements()],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
+        button('Catat kasbon', addAdvance),
+      ...advanceCards(),
       if (w.records('payment').isEmpty)
         const Text('Belum ada pembayaran tercatat.'),
       for (final row in w.records('payment')) paymentCard(row),
     ],
   );
+
+  List<Widget> advanceCards() => [
+    if (w.records('advance').isNotEmpty) section('Kasbon'),
+    for (final item in w.records('advance'))
+      panel([
+        Text(
+          rupiah.format(item['data']['amount']),
+          style: const TextStyle(fontSize: 23, fontWeight: FontWeight.bold),
+        ),
+        Text(item['data']['note'] as String),
+        Text(
+          "Tanggal potong ${item['data']['date']} \u00b7 ${label(item['status'])}",
+        ),
+        if (!w.family && !w.ended && item['status'] == 'pending')
+          Wrap(
+            spacing: 8,
+            children: [
+              button(
+                'Setujui potongan',
+                () => w.act('accept_advance', {'id': item['id']}),
+              ),
+              button(
+                'Tolak potongan',
+                () => w.act('decline_advance', {'id': item['id']}),
+              ),
+            ],
+          ),
+        if (w.family && !w.ended && item['status'] == 'approved')
+          button('Catat gaji dengan potongan', () async {
+            final input = await entryForm(
+              context,
+              'Gaji sebelum potongan',
+              const [amount, when, note],
+            );
+            if (input == null || !mounted) return;
+            final net =
+                (input['amount'] as int) - (item['data']['amount'] as int);
+            if (net <= 0 ||
+                (input['date'] as String).substring(0, 7) !=
+                    (item['data']['date'] as String).substring(0, 7)) {
+              message(
+                'Periksa bulan gaji dan pastikan gaji bersih lebih dari nol.',
+              );
+              return;
+            }
+            if (await confirm('Catat gaji bersih?', rupiah.format(net))) {
+              await w.act('payment', {
+                ...input,
+                'title': 'Gaji',
+                'advance_id': item['id'],
+              });
+            }
+          }),
+      ]),
+  ];
 
   Widget paymentCard(Data row) {
     final details = row['data'] as Data;
@@ -874,23 +1230,49 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              "${details['title']} ? ${details['date']}",
+              "${details['title']} \u00b7 ${details['date']}",
               style: const TextStyle(color: muted, fontWeight: FontWeight.w700),
             ),
           ),
+          if (!w.family)
+            IconButton(
+              tooltip: 'Dengarkan rincian',
+              style: IconButton.styleFrom(
+                backgroundColor: blueWash,
+                foregroundColor: brand,
+              ),
+              onPressed: () => speak(
+                "${details['title']}, ${details['amount']} rupiah. ${details['note']}. ${label(row['status'])}",
+              ),
+              icon: const Icon(Icons.volume_up_outlined),
+            ),
         ],
       ),
       Text(
         rupiah.format(details['amount']),
         style: const TextStyle(
-          fontSize: 34,
-          fontWeight: FontWeight.w900,
-          color: ink,
+          fontSize: 30,
+          fontWeight: FontWeight.w700,
+          color: brand,
         ),
       ),
       if (details['deduction'] != null)
-        Text(
-          "Gaji ${rupiah.format(details['gross'])} dikurangi kasbon ${rupiah.format(details['deduction'])}",
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            Chip(
+              backgroundColor: blueWash,
+              label: Text("Gaji ${rupiah.format(details['gross'])}"),
+            ),
+            Chip(
+              backgroundColor: const Color(0xfffcebeb),
+              label: Text(
+                "Kasbon -${rupiah.format(details['deduction'])}",
+                style: const TextStyle(color: coral),
+              ),
+            ),
+          ],
         ),
       Text(details['note'] as String),
       statusTag(
@@ -898,44 +1280,54 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         done: ['confirmed', 'resolved'].contains(row['status']),
       ),
       proof(row, w.family && row['status'] == 'recorded'),
-      if (!w.family)
-        button(
-          'Dengarkan rincian',
-          () => speak(
-            '${details['title']}, ${details['amount']} rupiah. ${details['note']}. ${label(row['status'])}',
-          ),
-        ),
       if (!w.family && row['status'] == 'recorded' && !w.ended)
-        Wrap(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 8,
           children: [
-            button('Sudah terima', () async {
-              if (await confirm(
-                'Konfirmasi penerimaan?',
-                'Pastikan uang sudah diterima dan nominalnya sesuai.',
-              )) {
-                await w.act('confirm_payment', {'id': row['id']});
-              }
-            }, primary: true),
-            button(
-              'Belum sesuai',
-              () => form(
-                'Apa yang belum sesuai?',
-                'dispute_payment',
-                const [
-                  EntryField(
-                    'note',
-                    'Alasan',
-                    options: [
-                      'Uang belum diterima',
-                      'Nominal belum sesuai',
-                      'Perhitungan belum sesuai',
-                      'Lainnya',
-                    ],
-                  ),
-                ],
-                {'id': row['id']},
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xff0b7165),
               ),
+              onPressed: w.busy
+                  ? null
+                  : () async {
+                      if (await confirm(
+                        'Konfirmasi penerimaan?',
+                        'Pastikan uang sudah diterima dan nominalnya sesuai.',
+                      )) {
+                        await w.act('confirm_payment', {'id': row['id']});
+                      }
+                    },
+              icon: const Icon(Icons.check_rounded),
+              label: const Text('Sudah terima'),
+            ),
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xff8a4b08),
+                side: const BorderSide(color: Color(0xffba7517)),
+              ),
+              onPressed: w.busy
+                  ? null
+                  : () => form(
+                      'Apa yang belum sesuai?',
+                      'dispute_payment',
+                      const [
+                        EntryField(
+                          'note',
+                          'Alasan',
+                          options: [
+                            'Uang belum diterima',
+                            'Nominal belum sesuai',
+                            'Perhitungan belum sesuai',
+                            'Lainnya',
+                          ],
+                        ),
+                      ],
+                      {'id': row['id']},
+                    ),
+              icon: const Icon(Icons.info_outline),
+              label: const Text('Belum sesuai'),
             ),
           ],
         ),
@@ -1198,7 +1590,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       panel([
         const Text(
           'Perlu dukungan?',
-          style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
+          style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
         ),
         const Text(
           'Seruma tidak mengirim pemberitahuan ke keluarga saat kamu membuka bantuan. Panggilan atau pesan mengikuti pengaturan HP dan aplikasi yang kamu pakai.',
@@ -1231,7 +1623,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       panel([
         const Text(
           'Jam kerja dan istirahat',
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
         ),
         const Text(
           'Periksa jadwal dan waktu istirahat di kesepakatan kerja. Ajukan perubahan bila jadwal perlu dibahas bersama.',
@@ -1261,13 +1653,13 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     final linked = w.data['id'] != null;
     final isFamily = w.family;
     final titles = isFamily
-        ? ['Beranda', 'Tugas', 'Kesepakatan', 'Upah', 'Profil']
+        ? ['Beranda', 'Tugas', 'Perjanjian', 'Upah', 'Profil']
         : ['Hari Ini', 'Upah & Hak', 'Catatanku', 'Bantuan'];
     final icons = isFamily
         ? [
             Icons.home_outlined,
             Icons.checklist,
-            Icons.handshake_outlined,
+            Icons.fact_check_outlined,
             Icons.payments_outlined,
             Icons.person_outline,
           ]
@@ -1288,23 +1680,48 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             _ => dashboard(),
           }
         : switch (tab) {
-            1 => payments(),
+            1 => workerPay(),
             2 => Notes(
               key: ValueKey(w.demo ? 'demo' : w.owner),
               owner: w.demo ? null : w.owner,
             ),
             3 => help(),
-            _ => tasks(),
+            _ => workerToday(),
           };
+    final hasHero = linked && (tab == 0 || !isFamily && tab == 1);
     final screen = Scaffold(
       appBar: AppBar(
-        title: Text(
-          w.demo ? 'seruma. · demo' : 'seruma.',
-          style: const TextStyle(
-            fontWeight: FontWeight.w800,
-            letterSpacing: -1,
-            fontSize: 24,
-          ),
+        foregroundColor: hasHero ? Colors.white : ink,
+        flexibleSpace: hasHero
+            ? const HandoffGradient(
+                radius: 0,
+                toolbar: true,
+                child: SizedBox.expand(),
+              )
+            : null,
+        title: Row(
+          children: [
+            if (hasHero) ...[
+              Icon(
+                isFamily ? Icons.home_outlined : Icons.person_outline_rounded,
+                size: 24,
+              ),
+              const SizedBox(width: 10),
+            ],
+            Expanded(
+              child: Text(
+                hasHero
+                    ? w.data['name'] as String? ?? 'Seruma'
+                    : titles[tab.clamp(0, titles.length - 1)],
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 20,
+                ),
+              ),
+            ),
+          ],
         ),
         actions: [
           if (w.demo)
@@ -1363,7 +1780,13 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                 destinations: [
                   for (var i = 0; i < titles.length; i++)
                     NavigationDestination(
-                      icon: Icon(icons[i]),
+                      icon: isFamily && i == 2
+                          ? const CircleAvatar(
+                              backgroundColor: teal,
+                              foregroundColor: Colors.white,
+                              child: Icon(Icons.fact_check_outlined, size: 20),
+                            )
+                          : Icon(icons[i]),
                       label: titles[i],
                     ),
                 ],
@@ -1379,7 +1802,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
               child: ListView(
                 key: ValueKey('$isFamily:$tab'),
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+                padding: EdgeInsets.fromLTRB(
+                  hasHero ? 0 : 20,
+                  hasHero ? 0 : 8,
+                  hasHero ? 0 : 20,
+                  32,
+                ),
                 children: [
                   if (w.busy) const LinearProgressIndicator(),
                   if (w.cached)

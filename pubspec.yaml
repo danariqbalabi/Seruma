@@ -102,7 +102,7 @@ flutter:
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
   assets:
-    - assets/uma.png
+    - assets/uma-transparan.png
     - assets/PlusJakartaSans-OFL.txt
   fonts:
     - family: Plus Jakarta Sans

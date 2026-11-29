@@ -215,7 +215,7 @@ class _NotesState extends State<Notes> with WidgetsBindingObserver {
     children: [
       const Text(
         'Catatanku',
-        style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900),
+        style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
       ),
       const SizedBox(height: 10),
       const Text(

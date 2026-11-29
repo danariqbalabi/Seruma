@@ -123,6 +123,18 @@ class Workspace extends ChangeNotifier {
             },
           {
             'id': requestId(),
+            'kind': 'agreement',
+            'status': 'active',
+            'data': {
+              'title': 'Perawatan rumah',
+              'amount': 1700000,
+              'note': 'Menyiapkan makan dan merawat rumah. Istirahat 60 menit per hari.',
+              'date': dateText(DateTime(DateTime.now().year - 1, 1, 1)),
+              'terms': {'hours': 8, 'break_minutes': 60, 'rest_days': 1},
+            },
+          },
+          {
+            'id': requestId(),
             'kind': 'payment',
             'status': 'recorded',
             'data': {

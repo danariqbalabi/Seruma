@@ -12,7 +12,7 @@ void main() {
     await tester.scrollUntilVisible(find.text('Demo pekerja'), 200);
     await tester.tap(find.text('Demo pekerja'));
     await tester.pumpAndSettle();
-    final task = find.text('Tandai selesai').first;
+    final task = find.byTooltip('Tandai selesai').first;
     await Scrollable.ensureVisible(tester.element(task), alignment: 0.5);
     await tester.pumpAndSettle();
     await tester.tap(task);

@@ -6,7 +6,10 @@ import 'package:seruma/main.dart';
 void main() {
   testWidgets('menampilkan halaman awal seruma', (tester) async {
     await tester.pumpWidget(const Seruma());
-    expect(find.text('seruma.'), findsOneWidget);
+    expect(find.text('Seruma'), findsOneWidget);
+    await tester.tap(find.byTooltip('Sapa Uma'));
+    await tester.pumpAndSettle();
+    expect(find.text('Halo, aku Uma!'), findsOneWidget);
   });
   testWidgets('preview mengikuti ukuran ponsel dan membatasi jendela desktop', (
     tester,
