@@ -258,155 +258,172 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     );
     return Card(
       margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(15),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                if (ring) ...[
-                  SizedBox.square(
-                    dimension: 62,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      fit: StackFit.expand,
-                      children: [
-                        CircularProgressIndicator(
-                          value: progress,
-                          strokeWidth: 6,
-                          color: teal,
-                          backgroundColor: line,
-                          semanticsLabel: 'Progres tugas',
-                        ),
-                        Center(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              '$done/${rows.length}',
-                              style: const TextStyle(
-                                color: teal,
-                                fontSize: 17,
-                                fontWeight: FontWeight.w700,
+      elevation: 0,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      clipBehavior: Clip.antiAlias,
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Colors.white, Color(0xffedf7fa), Color(0xfff3faff)],
+            stops: [0, .64, 1],
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(15),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  if (ring) ...[
+                    SizedBox.square(
+                      dimension: 62,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        fit: StackFit.expand,
+                        children: [
+                          CircularProgressIndicator(
+                            value: progress,
+                            strokeWidth: 6,
+                            color: teal,
+                            backgroundColor: line,
+                            semanticsLabel: 'Progres tugas',
+                          ),
+                          Center(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                '$done/${rows.length}',
+                                style: const TextStyle(
+                                  color: teal,
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                           ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                  ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        InkWell(
+                          onTap: onDate,
+                          child: Text(
+                            DateFormat('EEEE, d MMM', 'id_ID').format(date),
+                            style: TextStyle(
+                              fontSize: ring ? 15 : 13,
+                              fontWeight: FontWeight.w600,
+                              color: ring ? ink : muted,
+                            ),
+                          ),
                         ),
+                        if (ring) const SizedBox(height: 5),
+                        if (ring)
+                          Wrap(
+                            spacing: 5,
+                            runSpacing: 4,
+                            children: [
+                              for (final (slot, icon, color, fill) in slots)
+                                Tooltip(
+                                  message: slot,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: fill,
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      spacing: 3,
+                                      children: [
+                                        HandoffIcon(
+                                          icon,
+                                          size: 12,
+                                          color: color,
+                                        ),
+                                        Text(
+                                          slotCount(slot),
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            color: color,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
                       ],
                     ),
                   ),
-                  const SizedBox(width: 12),
-                ],
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      InkWell(
-                        onTap: onDate,
-                        child: Text(
-                          DateFormat('EEEE, d MMM', 'id_ID').format(date),
-                          style: TextStyle(
-                            fontSize: ring ? 15 : 13,
-                            fontWeight: FontWeight.w600,
-                            color: ring ? ink : muted,
-                          ),
+                  if (summaryBadge != null)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: mint,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        summaryBadge,
+                        style: const TextStyle(
+                          color: Color(0xff0b5e55),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
-                      if (ring) const SizedBox(height: 5),
-                      if (ring)
-                        Wrap(
-                          spacing: 5,
-                          runSpacing: 4,
-                          children: [
-                            for (final (slot, icon, color, fill) in slots)
-                              Tooltip(
-                                message: slot,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 3,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: fill,
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    spacing: 3,
-                                    children: [
-                                      HandoffIcon(icon, size: 12, color: color),
-                                      Text(
-                                        slotCount(slot),
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          color: color,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                    ],
-                  ),
-                ),
-                if (summaryBadge != null)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 5,
                     ),
-                    decoration: BoxDecoration(
-                      color: mint,
-                      borderRadius: BorderRadius.circular(20),
+                  if (action != null)
+                    IconButton(
+                      tooltip: 'Buka tugas',
+                      onPressed: action,
+                      icon: const HandoffIcon('chevr', color: muted, size: 18),
                     ),
-                    child: Text(
-                      summaryBadge,
-                      style: const TextStyle(
-                        color: Color(0xff0b5e55),
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                if (action != null)
-                  IconButton(
-                    tooltip: 'Buka tugas',
-                    onPressed: action,
-                    icon: const HandoffIcon('chevr', color: muted, size: 18),
-                  ),
-                ?trailing,
-              ],
-            ),
-            if (!ring) ...[
-              Row(
-                children: [
-                  Text(
-                    '$done dari ${rows.length} selesai',
-                    style: const TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: LinearProgressIndicator(
-                      value: progress,
-                      minHeight: 7,
-                      borderRadius: BorderRadius.circular(8),
-                      color: brand,
-                      backgroundColor: blueWash,
-                      semanticsLabel: 'Progres tugas',
-                    ),
-                  ),
+                  ?trailing,
                 ],
               ),
-              const Divider(height: 21),
-              stats,
+              if (!ring) ...[
+                Row(
+                  children: [
+                    Text(
+                      '$done dari ${rows.length} selesai',
+                      style: const TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: LinearProgressIndicator(
+                        value: progress,
+                        minHeight: 7,
+                        borderRadius: BorderRadius.circular(8),
+                        color: brand,
+                        backgroundColor: blueWash,
+                        semanticsLabel: 'Progres tugas',
+                      ),
+                    ),
+                  ],
+                ),
+                const Divider(height: 21),
+                stats,
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -1493,12 +1510,19 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             ),
         ],
       ),
-      Text(
-        rupiah.format(details['amount']),
-        style: const TextStyle(
-          fontSize: 34,
-          fontWeight: FontWeight.w600,
-          color: brand,
+      Container(
+        padding: const EdgeInsets.fromLTRB(14, 9, 14, 11),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(colors: [blueWash, mint]),
+          borderRadius: BorderRadius.circular(15),
+        ),
+        child: Text(
+          rupiah.format(details['amount']),
+          style: const TextStyle(
+            fontSize: 31,
+            fontWeight: FontWeight.w800,
+            color: ink,
+          ),
         ),
       ),
       if (details['deduction'] != null)

@@ -114,6 +114,32 @@ class _UmaPageState extends State<UmaPage> with WidgetsBindingObserver {
     UmaKind.tasks => 'Tempel chat jadi jadwal',
     UmaKind.agreement => 'Lihat perubahan',
   };
+  (Color, Color, Color, IconData) get palette => switch (kind) {
+    UmaKind.leave => (
+      const Color(0xff183b69),
+      const Color(0xff286b91),
+      const Color(0xffb4e9ff),
+      Icons.mic_none_rounded,
+    ),
+    UmaKind.receipt => (
+      const Color(0xff143d46),
+      const Color(0xff207768),
+      const Color(0xffb6f0d8),
+      Icons.receipt_long_outlined,
+    ),
+    UmaKind.tasks => (
+      const Color(0xff313561),
+      const Color(0xff65538d),
+      const Color(0xffebddff),
+      Icons.calendar_view_week_outlined,
+    ),
+    UmaKind.agreement => (
+      const Color(0xff263648),
+      const Color(0xff685047),
+      const Color(0xffffdfb7),
+      Icons.compare_arrows_rounded,
+    ),
+  };
 
   @override
   void initState() {
@@ -395,6 +421,13 @@ class _UmaPageState extends State<UmaPage> with WidgetsBindingObserver {
       color: color ?? Colors.white,
       borderRadius: BorderRadius.circular(20),
       border: Border.all(color: const Color(0xffdbe6ef)),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x0b263e56),
+          offset: Offset(0, 4),
+          blurRadius: 12,
+        ),
+      ],
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -403,24 +436,68 @@ class _UmaPageState extends State<UmaPage> with WidgetsBindingObserver {
     ),
   );
 
-  Widget intro(String description) => Container(
-    padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
-    decoration: BoxDecoration(
-      gradient: const LinearGradient(colors: [blueWash, mint]),
-      borderRadius: BorderRadius.circular(22),
-    ),
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(
-            description,
-            style: const TextStyle(color: ink, fontWeight: FontWeight.w600),
+  Widget intro(String description) {
+    final (start, end, highlight, icon) = palette;
+    final heading = switch (kind) {
+      UmaKind.leave => review ? 'Draf izin' : 'Ceritakan izinmu',
+      UmaKind.receipt => review ? 'Draf pembayaran' : 'Siapkan bukti transfer',
+      UmaKind.tasks => review ? 'Tinjau jadwal' : 'Susun tugas dari chat',
+      UmaKind.agreement => 'Tinjau perjanjian',
+    };
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(23),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [start, end],
           ),
         ),
-        const UmaMascot(size: 52),
-      ],
-    ),
-  );
+        child: Stack(
+          children: [
+            const Positioned.fill(
+              child: IgnorePointer(child: CustomPaint(painter: RoofTexture())),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 16, 10, 18),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 6,
+                      children: [
+                        Icon(icon, color: highlight, size: 21),
+                        Text(
+                          heading,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 23,
+                            height: 1.12,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          description,
+                          style: const TextStyle(
+                            color: Color(0xfff5f8fc),
+                            fontSize: 13,
+                            height: 1.4,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const UmaMascot(size: 64),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   Widget get notice => Text(
     w.demo
@@ -436,11 +513,9 @@ class _UmaPageState extends State<UmaPage> with WidgetsBindingObserver {
 
   List<Widget> get capture => [
     intro(switch (kind) {
-      UmaKind.leave =>
-        'Ceritakan izinmu. Uma bantu isi draf yang bisa kamu periksa.',
-      UmaKind.receipt =>
-        'Pilih bukti bayar untuk membantu mengisi tanggal dan nominal.',
-      UmaKind.tasks => 'Pilih satu kutipan untuk diubah menjadi kartu tugas.',
+      UmaKind.leave => 'Rekam atau ketik permintaan izinmu.',
+      UmaKind.receipt => 'Gunakan kamera atau pilih foto dari galeri.',
+      UmaKind.tasks => 'Tempel bagian percakapan yang berisi tugas.',
       UmaKind.agreement => '',
     }),
     box([
@@ -892,66 +967,74 @@ class _UmaPageState extends State<UmaPage> with WidgetsBindingObserver {
 
   Widget taskCard(_TaskDraft task, int index) => KeyedSubtree(
     key: ObjectKey(task),
-    child: box([
-      Row(
-        children: [
-          if (!task.recurring)
-            Checkbox(
-              value: task.selected,
-              onChanged: busy
-                  ? null
-                  : (value) => setState(() => task.selected = value ?? false),
+    child: box(
+      [
+        Row(
+          children: [
+            if (!task.recurring)
+              Checkbox(
+                value: task.selected,
+                onChanged: busy
+                    ? null
+                    : (value) => setState(() => task.selected = value ?? false),
+              ),
+            Expanded(
+              child: Text(
+                task.recurring ? 'Tugas berulang' : 'Tugas ${index + 1}',
+                style: const TextStyle(color: ink, fontWeight: FontWeight.w700),
+              ),
             ),
-          Expanded(
-            child: Text(
-              'Tugas ${index + 1}',
-              style: const TextStyle(color: ink, fontWeight: FontWeight.w700),
+            IconButton(
+              tooltip: 'Hapus kartu tugas',
+              onPressed: busy ? null : () => setState(() => tasks.remove(task)),
+              icon: const Icon(Icons.close),
             ),
+          ],
+        ),
+        TextFormField(
+          initialValue: task.title,
+          enabled: !busy,
+          maxLength: 100,
+          decoration: const InputDecoration(labelText: 'Nama tugas'),
+          onChanged: (text) => setState(() => task.title = text),
+        ),
+        dateButton('Tanggal', task.day, (value) => task.day = value),
+        DropdownButtonFormField<String>(
+          initialValue: task.slot,
+          decoration: const InputDecoration(labelText: 'Waktu'),
+          items: [
+            for (final slot in umaSlots)
+              DropdownMenuItem(value: slot, child: Text(slot)),
+          ],
+          onChanged: busy ? null : (value) => setState(() => task.slot = value),
+        ),
+        if (!task.valid && !task.recurring)
+          const Text(
+            'Lengkapi kartu ini sebelum disimpan.',
+            style: TextStyle(color: coral),
           ),
-          IconButton(
-            tooltip: 'Hapus kartu tugas',
-            onPressed: busy ? null : () => setState(() => tasks.remove(task)),
-            icon: const Icon(Icons.close),
+        if (duplicate(task))
+          const Text(
+            'Ada tugas dengan nama, tanggal, dan waktu yang sama.',
+            style: TextStyle(color: coral),
+          ),
+        if (task.recurring) ...[
+          const Text(
+            'Kutipan menyebut pengulangan. Pilih frekuensinya di formulir tugas.',
+          ),
+          OutlinedButton(
+            onPressed: busy ? null : () => addManualTask(task),
+            child: const Text('Tinjau pengulangan'),
           ),
         ],
-      ),
-      TextFormField(
-        initialValue: task.title,
-        enabled: !busy,
-        maxLength: 100,
-        decoration: const InputDecoration(labelText: 'Nama tugas'),
-        onChanged: (text) => setState(() => task.title = text),
-      ),
-      dateButton('Tanggal', task.day, (value) => task.day = value),
-      DropdownButtonFormField<String>(
-        initialValue: task.slot,
-        decoration: const InputDecoration(labelText: 'Waktu'),
-        items: [
-          for (final slot in umaSlots)
-            DropdownMenuItem(value: slot, child: Text(slot)),
-        ],
-        onChanged: busy ? null : (value) => setState(() => task.slot = value),
-      ),
-      if (!task.valid && !task.recurring)
-        const Text(
-          'Lengkapi kartu ini sebelum disimpan.',
-          style: TextStyle(color: coral),
-        ),
-      if (duplicate(task))
-        const Text(
-          'Ada tugas dengan nama, tanggal, dan waktu yang sama.',
-          style: TextStyle(color: coral),
-        ),
-      if (task.recurring) ...[
-        const Text(
-          'Kutipan menyebut pengulangan. Pilih frekuensinya di formulir tugas.',
-        ),
-        OutlinedButton(
-          onPressed: busy ? null : () => addManualTask(task),
-          child: const Text('Tinjau pengulangan'),
-        ),
       ],
-    ]),
+      color: switch (task.slot) {
+        'Pagi' => const Color(0xfff1faf5),
+        'Siang' => const Color(0xfffff8e9),
+        'Sore' => const Color(0xfff5f1fc),
+        _ => Colors.white,
+      },
+    ),
   );
 
   List<Widget> agreementReview() {
@@ -1073,7 +1156,14 @@ class _UmaPageState extends State<UmaPage> with WidgetsBindingObserver {
           ];
 
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      backgroundColor: const Color(0xfff3f7fb),
+      appBar: AppBar(
+        backgroundColor: const Color(0xfff3f7fb),
+        title: Text(
+          title,
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+        ),
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),

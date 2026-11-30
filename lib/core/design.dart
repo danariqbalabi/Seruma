@@ -175,6 +175,9 @@ class HandoffGradient extends StatelessWidget {
       ),
       child: Stack(
         children: [
+          const Positioned.fill(
+            child: IgnorePointer(child: CustomPaint(painter: RoofTexture())),
+          ),
           Positioned(
             right: welcome ? -160 : -120,
             top: welcome ? -80 : 150,
@@ -202,6 +205,41 @@ class HandoffGradient extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Repeats Uma's roofline with a sparse print texture behind the content.
+class RoofTexture extends CustomPainter {
+  const RoofTexture();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final roof = Paint()
+      ..color = const Color(0x23ffffff)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    final anchor = Offset(size.width * .84, size.height * .33);
+    for (var index = 1; index <= 7; index++) {
+      final span = 23.0 * index;
+      canvas.drawPath(
+        Path()
+          ..moveTo(anchor.dx - span, size.height)
+          ..lineTo(anchor.dx - span, anchor.dy + span * .4)
+          ..lineTo(anchor.dx, anchor.dy - span * .34)
+          ..lineTo(anchor.dx + span, anchor.dy + span * .4)
+          ..lineTo(anchor.dx + span, size.height),
+        roof,
+      );
+    }
+    final dot = Paint()..color = const Color(0x1bffffff);
+    for (var y = 5.0; y < size.height; y += 9) {
+      for (var x = 5.0; x < size.width; x += 9) {
+        canvas.drawCircle(Offset(x, y), .65, dot);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(RoofTexture oldDelegate) => false;
 }
 
 class Welcome extends StatelessWidget {
