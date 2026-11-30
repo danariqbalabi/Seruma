@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import 'tutorial.dart';
+
 const ink = Color(0xff1e3a55);
 const cream = Color(0xffffffff);
 const coral = Color(0xffb42318);
@@ -312,6 +314,8 @@ class Welcome extends StatelessWidget {
                           height: 1.5,
                         ),
                       ),
+                      const SizedBox(height: 22),
+                      const TutorialButton(),
                       if (start != null || demo != null) ...[
                         const Spacer(),
                         const SizedBox(height: 32),

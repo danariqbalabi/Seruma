@@ -11,6 +11,7 @@ void main() {
     final workspace = Workspace(null, await SharedPreferences.getInstance());
     await tester.pumpWidget(Seruma(workspace: workspace));
     expect(find.text('Seruma'), findsOneWidget);
+    expect(find.text('Tonton tutorial · 25 detik'), findsOneWidget);
     expect(find.text('Saya Keluarga'), findsOneWidget);
     expect(find.text('Saya Pekerja'), findsOneWidget);
     await tester.ensureVisible(find.text('Coba Mode Demo'));
