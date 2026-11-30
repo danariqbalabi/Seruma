@@ -31,6 +31,21 @@ Uint8List compressProof(Uint8List raw) {
   throw const FormatException('Pilih foto yang lebih kecil.');
 }
 
+Future<Uint8List?> pickProof(ImageSource source) async {
+  final file = await ImagePicker().pickImage(
+    source: source,
+    maxWidth: 1280,
+    maxHeight: 1280,
+    imageQuality: 80,
+    requestFullMetadata: false,
+  );
+  if (file == null) return null;
+  if (await file.length() > 12000000) {
+    throw const FormatException('Pilih foto lebih kecil.');
+  }
+  return compute(compressProof, await file.readAsBytes());
+}
+
 class ProofScreen extends StatefulWidget {
   const ProofScreen({
     super.key,
@@ -63,18 +78,8 @@ class _ProofScreenState extends State<ProofScreen> {
     try {
       Uint8List? upload;
       if (source != null) {
-        final file = await ImagePicker().pickImage(
-          source: source,
-          maxWidth: 1280,
-          maxHeight: 1280,
-          imageQuality: 80,
-          requestFullMetadata: false,
-        );
-        if (file == null) return;
-        if (await file.length() > 12000000) {
-          throw const FormatException('Pilih foto lebih kecil.');
-        }
-        upload = await compute(compressProof, await file.readAsBytes());
+        upload = await pickProof(source);
+        if (upload == null || !mounted) return;
       }
       final w = widget.workspace;
       final id = widget.entry['id'] as String;

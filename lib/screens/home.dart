@@ -20,6 +20,11 @@ import 'profile.dart';
 const when = EntryField('date', 'Tanggal', date: true);
 const note = EntryField('note', 'Keterangan');
 const amount = EntryField('amount', 'Nominal rupiah', money: true);
+const paymentProof = EntryField(
+  'proof_base64',
+  'Foto bukti pembayaran (opsional)',
+  proof: true,
+);
 final rupiah = NumberFormat.currency(
   locale: 'id_ID',
   symbol: 'Rp',
@@ -97,7 +102,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     Data extra = const {},
   ]) async {
     final values = await entryForm(context, title, fields);
-    if (values != null && mounted) await w.act(action, {...values, ...extra});
+    if (values == null || !mounted) return;
+    final saved = await w.act(action, {...values, ...extra});
+    if (saved && mounted && action == 'join') {
+      setState(() => tab = 0);
+      openWorkerAgreement();
+    }
   }
 
   Future<bool> confirm(String title, String body) async =>
@@ -494,7 +504,11 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         .length;
     final tasks = w
         .records('task')
-        .where((r) => r['data']['date'] == dateText(today));
+        .where(
+          (r) =>
+              r['status'] != 'cancelled' &&
+              r['data']['date'] == dateText(today),
+        );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -542,9 +556,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
               shortcut(
                 'megaphone',
                 'Lapor RT/RW',
-                active == null
-                    ? null
-                    : () => exportDocument(context, w, active),
+                active == null ? null : () => openNeighborhoodReport(active),
                 color: teal,
               ),
             ],
@@ -804,7 +816,11 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   Widget workerToday() {
     final rows = w
         .records('task')
-        .where((row) => row['data']['date'] == dateText(taskDate))
+        .where(
+          (row) =>
+              row['status'] != 'cancelled' &&
+              row['data']['date'] == dateText(taskDate),
+        )
         .toList();
     final done = rows.where((row) => row['status'] == 'done').toList();
     final open = rows.where((row) => row['status'] != 'done');
@@ -949,11 +965,45 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     );
   }
 
+  Future<void> editTask(Data row) => form(
+    'Ubah tugas',
+    'edit_task',
+    [
+      EntryField(
+        'title',
+        'Nama tugas',
+        initial: row['data']['title'] as String,
+      ),
+      EntryField(
+        'date',
+        'Tanggal',
+        date: true,
+        initial: row['data']['date'] as String,
+      ),
+      EntryField(
+        'slot',
+        'Waktu',
+        options: const ['Pagi', 'Siang', 'Sore'],
+        initial: row['data']['slot'] as String,
+      ),
+    ],
+    {'id': row['id']},
+  );
+
+  Future<void> cancelTask(Data row) async {
+    if (await confirm(
+      'Batalkan tugas?',
+      'Tugas ini akan hilang dari jadwal dan tetap tercatat di riwayat.',
+    )) {
+      await w.act('cancel_task', {'id': row['id']});
+    }
+  }
+
   Widget tasks() {
     final date = dateText(taskDate);
     final rows = w
         .records('task')
-        .where((r) => r['data']['date'] == date)
+        .where((r) => r['status'] != 'cancelled' && r['data']['date'] == date)
         .toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1043,6 +1093,14 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                   statusTag('Selesai', done: true)
                 else
                   statusTag('Belum selesai'),
+                if (!w.ended && row['status'] == 'todo')
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      button('Ubah tugas', () => editTask(row)),
+                      button('Batalkan tugas', () => cancelTask(row)),
+                    ],
+                  ),
                 if (row['status'] == 'done') proof(row, !w.family),
               ]),
           ],
@@ -1059,11 +1117,17 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       ),
       if (w.family && !w.ended)
         button('Buat versi baru', () async {
-          final titles = w
+          final presetTitles = presets[w.data['task_preset']];
+          final dayTitles = w
               .records('task')
+              .where(
+                (row) =>
+                    row['status'] != 'cancelled' &&
+                    row['data']['date'] == dateText(taskDate),
+              )
               .map((row) => row['data']['title'] as String)
               .toSet();
-          final scope = titles.take(3).join(', ');
+          final scope = (presetTitles ?? dayTitles.take(3)).join(', ');
           final values = await Navigator.push<Data>(
             context,
             MaterialPageRoute(
@@ -1237,6 +1301,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     ),
   );
 
+  Future<void> openNeighborhoodReport(Data agreement) =>
+      exportDocument(context, w, agreement, const [], true);
+
   Widget payments() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
@@ -1262,6 +1329,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             when,
             amount,
             EntryField('note', 'Metode dan rincian'),
+            paymentProof,
           ]),
           primary: true,
         ),
@@ -1305,7 +1373,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             final input = await entryForm(
               context,
               'Gaji sebelum potongan',
-              const [amount, when, note],
+              const [amount, when, note, paymentProof],
             );
             if (input == null || !mounted) return;
             final net =
@@ -1394,6 +1462,26 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           ],
         ),
       Text(details['note'] as String),
+      if (details['corrects_id'] case final String originalId)
+        Text(
+          'Tambahan untuk pembayaran ${w.records('payment').where((record) => record['id'] == originalId).firstOrNull?['data']['date'] ?? originalId}',
+          style: const TextStyle(color: muted),
+        ),
+      if (w.family && !w.ended && details['corrects_id'] == null)
+        button(
+          'Catat pembayaran tambahan',
+          () => form(
+            'Pembayaran tambahan',
+            'payment',
+            const [
+              amount,
+              when,
+              EntryField('note', 'Alasan penyesuaian'),
+              paymentProof,
+            ],
+            {'title': 'Penyesuaian', 'corrects_id': row['id']},
+          ),
+        ),
       statusTag(
         label(row['status']),
         done: ['confirmed', 'resolved'].contains(row['status']),
@@ -1547,6 +1635,22 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                               label(entry['status']),
                             ].join(' / '),
                           ),
+                          trailing:
+                              entry['kind'] == 'payment' ||
+                                  entry['kind'] == 'agreement' &&
+                                      [
+                                        'active',
+                                        'superseded',
+                                      ].contains(entry['status'])
+                              ? IconButton(
+                                  tooltip: 'Ekspor PDF arsip',
+                                  icon: const Icon(
+                                    Icons.picture_as_pdf_outlined,
+                                  ),
+                                  onPressed: () =>
+                                      exportDocument(ctx, w, entry),
+                                )
+                              : null,
                         ),
                     ],
                   ),
@@ -1825,7 +1929,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                   if (active == null) {
                     message('Buat dan sepakati perjanjian terlebih dahulu.');
                   } else {
-                    unawaited(exportDocument(context, w, active));
+                    unawaited(openNeighborhoodReport(active));
                   }
                 },
               ),
@@ -2311,6 +2415,7 @@ String label(Object? status) =>
     const {
       'todo': 'Belum selesai',
       'done': 'Selesai',
+      'cancelled': 'Dibatalkan',
       'sent': 'Terkirim',
       'draft': 'Draf',
       'pending': 'Menunggu jawaban',

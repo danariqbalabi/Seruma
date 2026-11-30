@@ -14,6 +14,7 @@ Future<void> exportDocument(
   Workspace workspace,
   Data entry, [
   List<Data> messages = const [],
+  bool neighborhoodReport = false,
 ]) async {
   try {
     String? registration;
@@ -46,6 +47,8 @@ Future<void> exportDocument(
         'Potongan kasbon disetujui: Rp${details['deduction']}',
         'Gaji bersih: Rp${details['amount']}',
       ],
+      if (details['corrects_id'] != null)
+        'Pembayaran asal: ${details['corrects_id']}',
       if (issuedAt != null) ...[
         'Dokumen diterbitkan (UTC): $issuedAt',
         'Waktu WIB: ${DateTime.parse(issuedAt).toUtc().add(const Duration(hours: 7)).toIso8601String().substring(0, 19).replaceFirst('T', ' ')}',
@@ -97,12 +100,19 @@ Future<void> exportDocument(
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(title),
+        title: Text(neighborhoodReport ? 'Lapor ke RT/RW' : title),
         scrollable: true,
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (neighborhoodReport)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 12),
+                child: Text(
+                  'Bagikan PDF kesepakatan, lalu pilih kontak pengurus di WhatsApp dan lampirkan PDF sebelum mengirim.',
+                ),
+              ),
             if (registration != null) ...[
               const Text('Kode verifikasi rekaman Seruma'),
               SelectableText(registration),
@@ -121,9 +131,9 @@ Future<void> exportDocument(
             onPressed: () => Navigator.pop(ctx),
             child: const Text('Tutup'),
           ),
-          if (registration != null)
+          if (registration != null && neighborhoodReport)
             TextButton(
-              child: const Text('Pesan untuk RT/RW'),
+              child: const Text('Buka WhatsApp'),
               onPressed: () async {
                 final text =
                     'Yth. Bapak/Ibu pengurus RT/RW, kami dari $name ingin menyampaikan $title. PDF akan kami lampirkan terpisah. Kode rekaman Seruma: $registration. Terima kasih.';

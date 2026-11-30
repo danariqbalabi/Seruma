@@ -1,6 +1,11 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../core/workspace.dart';
+import 'proofs.dart';
 
 class EntryField {
   const EntryField(
@@ -9,12 +14,16 @@ class EntryField {
     this.options,
     this.date = false,
     this.money = false,
+    this.proof = false,
+    this.initial,
   });
   final String key;
   final String label;
   final List<String>? options;
   final bool date;
   final bool money;
+  final bool proof;
+  final String? initial;
 }
 
 Future<Data?> entryForm(
@@ -35,16 +44,86 @@ class _Form extends StatefulWidget {
 class _FormState extends State<_Form> {
   final key = GlobalKey<FormState>();
   final Data values = {};
+  Uint8List? photo;
+  bool choosingPhoto = false;
+  String? photoError;
   @override
   void initState() {
     super.initState();
     for (final field in widget.fields) {
       if (field.date && field.key != 'birth') {
-        values[field.key] = dateText(DateTime.now());
+        values[field.key] = field.initial ?? dateText(DateTime.now());
       }
-      if (field.options != null) values[field.key] = field.options!.first;
+      if (field.options != null) {
+        values[field.key] = field.initial ?? field.options!.first;
+      }
     }
   }
+
+  Future<void> choosePhoto(ImageSource source) async {
+    setState(() {
+      choosingPhoto = true;
+      photoError = null;
+    });
+    try {
+      final selected = await pickProof(source);
+      if (mounted && selected != null) setState(() => photo = selected);
+    } catch (error) {
+      if (mounted) {
+        setState(
+          () => photoError = error is FormatException
+              ? error.message
+              : 'Foto belum bisa dibuka. Coba lagi.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => choosingPhoto = false);
+    }
+  }
+
+  Widget proofField(EntryField field) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(field.label),
+      if (photo != null)
+        Image.memory(
+          photo!,
+          height: 90,
+          fit: BoxFit.contain,
+          semanticLabel: 'Bukti yang dipilih',
+        ),
+      if (choosingPhoto) const LinearProgressIndicator(),
+      if (photoError != null) Text(photoError!),
+      Wrap(
+        spacing: 8,
+        children: [
+          TextButton.icon(
+            onPressed: choosingPhoto
+                ? null
+                : () => choosePhoto(ImageSource.gallery),
+            icon: const Icon(Icons.image_outlined),
+            label: Text(photo == null ? 'Pilih foto' : 'Ganti foto'),
+          ),
+          TextButton(
+            onPressed: choosingPhoto
+                ? null
+                : () => choosePhoto(ImageSource.camera),
+            child: const Text('Kamera'),
+          ),
+          if (photo != null)
+            TextButton(
+              onPressed: choosingPhoto
+                  ? null
+                  : () => setState(() {
+                      photo = null;
+                      photoError = null;
+                    }),
+              child: const Text('Lepas foto'),
+            ),
+        ],
+      ),
+    ],
+  );
 
   List<String> get scheduleNudges {
     final hours = int.tryParse(values['hours'] as String? ?? '');
@@ -71,6 +150,7 @@ class _FormState extends State<_Form> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: switch (field) {
+                  EntryField(proof: true) => proofField(field),
                   EntryField(date: true) => FormField<String>(
                     initialValue: values[field.key] as String?,
                     validator: (value) =>
@@ -114,7 +194,7 @@ class _FormState extends State<_Form> {
                   EntryField(options: final List<String> options) =>
                     DropdownButtonFormField<String>(
                       isExpanded: true,
-                      initialValue: options.first,
+                      initialValue: values[field.key] as String?,
                       decoration: InputDecoration(labelText: field.label),
                       items: options
                           .map(
@@ -128,6 +208,7 @@ class _FormState extends State<_Form> {
                           setState(() => values[field.key] = value),
                     ),
                   _ => TextFormField(
+                    initialValue: field.initial,
                     decoration: InputDecoration(labelText: field.label),
                     maxLength: field.key == 'note'
                         ? (values.containsKey('hours') ? 1900 : 2000)
@@ -182,48 +263,54 @@ class _FormState extends State<_Form> {
         child: const Text('Batal'),
       ),
       FilledButton(
-        onPressed: () {
-          if (key.currentState!.validate()) {
-            key.currentState!.save();
-            final birth = values['birth'] as String?;
-            if (birth != null) {
-              final start = DateTime.parse(values['date'] as String);
-              final hired = DateTime.parse(birth);
-              final years =
-                  start.year -
-                  hired.year -
-                  ((start.month < hired.month ||
-                          (start.month == hired.month && start.day < hired.day))
-                      ? 1
-                      : 0);
-              if (years < 18) {
-                showDialog<void>(
-                  context: context,
-                  builder: (context) => AlertDialog(
-                    content: const Text(
-                      'Untuk perekrutan baru, usia pada tanggal mulai kerja harus minimal 18 tahun.',
-                    ),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(context),
-                        child: const Text('Kembali'),
-                      ),
-                    ],
-                  ),
-                );
-                return;
-              }
-            }
-            if (values['hours'] != null) {
-              final hours = values.remove('hours');
-              final rest = values.remove('rest');
-              values['note'] =
-                  '$hours jam kerja efektif per hari. '
-                  '$rest hari libur per minggu. ${values['note']}';
-            }
-            Navigator.pop(context, values);
-          }
-        },
+        onPressed: choosingPhoto
+            ? null
+            : () {
+                if (key.currentState!.validate()) {
+                  key.currentState!.save();
+                  final birth = values['birth'] as String?;
+                  if (birth != null) {
+                    final start = DateTime.parse(values['date'] as String);
+                    final hired = DateTime.parse(birth);
+                    final years =
+                        start.year -
+                        hired.year -
+                        ((start.month < hired.month ||
+                                (start.month == hired.month &&
+                                    start.day < hired.day))
+                            ? 1
+                            : 0);
+                    if (years < 18) {
+                      showDialog<void>(
+                        context: context,
+                        builder: (context) => AlertDialog(
+                          content: const Text(
+                            'Untuk perekrutan baru, usia pada tanggal mulai kerja harus minimal 18 tahun.',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(context),
+                              child: const Text('Kembali'),
+                            ),
+                          ],
+                        ),
+                      );
+                      return;
+                    }
+                  }
+                  if (values['hours'] != null) {
+                    final hours = values.remove('hours');
+                    final rest = values.remove('rest');
+                    values['note'] =
+                        '$hours jam kerja efektif per hari. '
+                        '$rest hari libur per minggu. ${values['note']}';
+                  }
+                  if (photo != null) {
+                    values['proof_base64'] = base64Encode(photo!);
+                  }
+                  Navigator.pop(context, values);
+                }
+              },
         child: const Text('Simpan'),
       ),
     ],

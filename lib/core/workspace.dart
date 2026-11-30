@@ -339,6 +339,7 @@ class Workspace extends ChangeNotifier {
       return;
     }
     if (action == 'preset') {
+      data['task_preset'] = args['preset'];
       final tasks = presets[args['preset']]!;
       for (final (index, title) in tasks.indexed) {
         final slot = ['Pagi', 'Siang', 'Sore'][index];
@@ -357,6 +358,20 @@ class Workspace extends ChangeNotifier {
     final now = DateTime.now().toUtc().toIso8601String();
     final row = rows.where((entry) => entry['id'] == args['id']).firstOrNull;
     final values = {...args}..remove('request');
+    if (action == 'edit_task' && row?['status'] == 'todo') {
+      (row!['data'] as Data).addAll({
+        'title': args['title'],
+        'date': args['date'],
+        'slot': args['slot'],
+      });
+      row['updated_at'] = now;
+      return;
+    }
+    if (action == 'cancel_task' && row?['status'] == 'todo') {
+      row!['status'] = 'cancelled';
+      row['updated_at'] = now;
+      return;
+    }
     if ([
       'task',
       'leave',
@@ -389,9 +404,12 @@ class Workspace extends ChangeNotifier {
           ..remove('family_agreed')
           ..remove('worker_agreed');
       }
+      final id = requestId();
+      final attachment = values.remove('proof_base64') as String?;
+      if (attachment != null) demoProofs[id] = base64Decode(attachment);
       data['entries'] = [
         {
-          'id': requestId(),
+          'id': id,
           'kind': action,
           'status': status,
           'created_at': now,
