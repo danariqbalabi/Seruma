@@ -25,6 +25,7 @@ await db.exec(await readFile(new URL('../../supabase/migrations/202611270006_rel
 await db.exec(await readFile(new URL('../../supabase/migrations/202611270007_proofs.sql', import.meta.url), 'utf8'));
 await db.exec(await readFile(new URL('../../supabase/migrations/202611270008_document_audit.sql', import.meta.url), 'utf8'));
 await db.exec(await readFile(new URL('../../supabase/migrations/202611270009_invite.sql', import.meta.url), 'utf8'));
+await db.exec(await readFile(new URL('../../supabase/migrations/202611300001_workflow_integrity.sql', import.meta.url), 'utf8'));
 await db.exec('set role authenticated');
 async function as(user) { await db.query("select set_config('request.jwt.claim.sub',$1,false)", [user]); }
 async function action(name, payload = {}) {
@@ -50,8 +51,10 @@ await assert.rejects(action('done',{id:task.id}), /peran atau status/);
 const terms={hours:8,rest_days:1,break_minutes:60,identity:true,health:true,thr:true,insurance:true};
 const agreement = {request:crypto.randomUUID(),terms,title:'Bersih rumah',note:'Pagi dan siang',amount:1700000,date:'2026-11-27'};
 await assert.rejects(action('agreement',{...agreement,birth:'2008-11-28'}), /minimal 18/);
+await assert.rejects(action('agreement',{title:'Tanpa rincian',note:'Data lama',date:'2026-11-27',birth:'1990-01-01',amount:1000000}), /belum lengkap/);
 const draft = (await action('agreement',{...agreement,birth:'2008-11-27'})).entries.find(row=>row.kind==='agreement');
 assert.equal(draft.data.terms.break_minutes,60);
+assert.equal(draft.data.birth,undefined);
 await assert.rejects(action('agreement',{...agreement,birth:'1990-01-01',terms:{...terms,hours:99}}));
 await as(worker);
 assert.ok(!(await snapshot()).entries.some(row=>row.id===draft.id));
@@ -85,9 +88,32 @@ async function preset(payload) {
   return (await db.query('select public.seruma_preset($1::jsonb) as snapshot', [JSON.stringify(payload)])).rows[0].snapshot;
 }
 assert.equal((await preset(bundle)).entries.filter(row=>row.kind==='task').length, 4);
+assert.equal((await snapshot()).task_preset,'Ada balita');
 assert.equal((await preset(bundle)).entries.filter(row=>row.kind==='task').length, 4);
 await as(worker);
 await assert.rejects(preset(bundle), /Hanya keluarga/);
+await as(family);
+const editable=(await snapshot()).entries.find(row=>row.kind==='task' && row.status==='todo');
+await action('edit_task',{id:editable.id,title:'Tugas diperbarui',date:'2026-11-30',slot:'Sore'});
+assert.equal((await snapshot()).entries.find(row=>row.id===editable.id).data.title,'Tugas diperbarui');
+await action('cancel_task',{id:editable.id});
+assert.equal((await snapshot()).entries.find(row=>row.id===editable.id).status,'cancelled');
+const payWithProof={title:'Gaji',note:'Transfer dengan bukti',amount:1300000,date:'2026-11-30',request:crypto.randomUUID(),proof_base64:image};
+const withProof=(await action('payment',payWithProof)).entries.find(row=>row.data.note===payWithProof.note);
+await assert.rejects(action('payment',{...payWithProof,request:crypto.randomUUID(),proof_base64:'aW52YWxpZA=='}));
+assert.equal((await action('payment',payWithProof)).entries.filter(row=>row.data.note===payWithProof.note).length,1);
+await as(worker);
+await action('confirm_payment',{id:withProof.id});
+assert.equal((await proof(withProof.id)).image,image);
+const extraPay={title:'Penyesuaian',note:'Kekurangan transfer',amount:50000,date:'2026-11-30',corrects_id:withProof.id,request:crypto.randomUUID()};
+await assert.rejects(action('payment',extraPay), /pembayaran asal/);
+await as(family);
+await assert.rejects(action('payment',{...extraPay,corrects_id:editable.id}), /pembayaran asal/);
+const extra=(await action('payment',extraPay)).entries.find(row=>row.data.corrects_id===withProof.id);
+assert.equal(extra.data.amount,50000);
+assert.equal((await action('payment',extraPay)).entries.filter(row=>row.data.corrects_id===withProof.id).length,1);
+await as(worker);
+assert.equal((await action('confirm_payment',{id:extra.id})).entries.find(row=>row.id===extra.id).status,'confirmed');
 await as(family);
 const cash = (await action('advance',{amount:100000,date:'2026-11-29',note:'Kasbon November'})).entries.find(r=>r.kind==='advance');
 await assert.rejects(action('accept_advance',{id:cash.id}));
@@ -142,6 +168,10 @@ assert.notEqual(replacement.id,oldId);
 assert.equal(replacement.entries.length,0);
 async function archives() { return (await db.query('select public.seruma_archives() as data')).rows[0].data; }
 assert.equal((await archives())[0].id,oldId);
+assert.ok((await archives())[0].entries.some(row=>row.id===draft.id && row.data.birth===undefined));
+const archivedDocument=(await db.query('select public.seruma_document($1) as d',[draft.id])).rows[0].d;
+assert.equal(archivedDocument.snapshot.entry.data.birth,undefined);
+assert.equal((await db.query('select public.seruma_document($1) as doc',[draft.id])).rows[0].doc.snapshot.entry.id,draft.id);
 await as(other);
 assert.deepEqual(await archives(),[]);
 await as(worker);
