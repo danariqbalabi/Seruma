@@ -65,6 +65,44 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     workspace.dispose();
   });
+  testWidgets('keluarga bisa mengubah dan membatalkan tugas di ponsel', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    SharedPreferences.setMockInitialValues({});
+    final workspace = Workspace(null, await SharedPreferences.getInstance());
+    workspace.startDemo(true);
+
+    Future<void> tap(String label) async {
+      final target = find.text(label).first;
+      await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    await tester.pumpWidget(Seruma(workspace: workspace));
+    await tester.tap(find.byType(NavigationDestination).at(1));
+    await tester.pumpAndSettle();
+    await tap('Ubah tugas');
+    final input = find.byType(TextFormField).first;
+    final originalName = tester.widget<TextFormField>(input).initialValue;
+    expect(originalName, isNotEmpty);
+    await tester.enterText(input, 'Tugas hasil revisi');
+    await tap('Simpan');
+    final updated = workspace
+        .records('task')
+        .singleWhere((row) => row['data']['title'] == 'Tugas hasil revisi');
+    await tap('Batalkan tugas');
+    await tap('Lanjut');
+    expect(updated['status'], 'cancelled');
+    expect(find.text('Tugas hasil revisi'), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+    workspace.dispose();
+  });
   testWidgets(
     'pembayaran yang diperselisihkan selesai setelah dua persetujuan',
     (tester) async {

@@ -359,11 +359,12 @@ class Workspace extends ChangeNotifier {
     final row = rows.where((entry) => entry['id'] == args['id']).firstOrNull;
     final values = {...args}..remove('request');
     if (action == 'edit_task' && row?['status'] == 'todo') {
-      (row!['data'] as Data).addAll({
+      row!['data'] = <String, dynamic>{
+        ...row['data'] as Data,
         'title': args['title'],
         'date': args['date'],
         'slot': args['slot'],
-      });
+      };
       row['updated_at'] = now;
       return;
     }
