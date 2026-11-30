@@ -10,6 +10,8 @@ let upstreamCalls = [];
 let modelDraft;
 let database = {};
 let databaseStatus = 200;
+const failedModels = new Set();
+const requestedModels = [];
 
 globalThis.Deno = { env: { get: (key) => env.get(key) }, serve: (fn) => { handler = fn; } };
 globalThis.fetch = async (url, options) => {
@@ -19,6 +21,9 @@ globalThis.fetch = async (url, options) => {
   }
   assert.equal(new URL(url).hostname, 'generativelanguage.googleapis.com');
   assert.equal(options.headers['x-goog-api-key'], 'synthetic-test-key');
+  const model = new URL(url).pathname.split('/').at(-1).split(':')[0];
+  requestedModels.push(model);
+  if (failedModels.has(model)) return Response.json({ error: { status: 'UNAVAILABLE' } }, { status: 503 });
   upstreamCalls.push(JSON.parse(options.body));
   return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(modelDraft) }] } }] });
 };
@@ -70,7 +75,11 @@ assert.deepEqual(await (await invoke(agreement)).json(), { highlights: ['amount'
 const context = upstreamCalls.at(-1).contents[0].parts[0].text;
 assert.doesNotMatch(context, /Kutipan|Catatan|1700000|1500000/);
 
+failedModels.add('gemini-3.5-flash-lite');
+modelDraft = { tasks: [] };
+assert.equal((await invoke(taskRequest)).status, 200);
+assert.deepEqual(requestedModels.slice(-2), ['gemini-3.5-flash-lite', 'gemini-3.8-flash']);
 env.delete('GEMINI_API_KEY');
 assert.equal((await invoke(taskRequest)).status, 503);
-assert.equal(upstreamCalls.length, 4);
+assert.equal(upstreamCalls.length, 5);
 console.log('Lulus: persetujuan, autentikasi, kuota, empat respons terstruktur, dan pembatasan payload.');
