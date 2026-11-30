@@ -26,6 +26,7 @@ await db.exec(await readFile(new URL('../../supabase/migrations/202611270007_pro
 await db.exec(await readFile(new URL('../../supabase/migrations/202611270008_document_audit.sql', import.meta.url), 'utf8'));
 await db.exec(await readFile(new URL('../../supabase/migrations/202611270009_invite.sql', import.meta.url), 'utf8'));
 await db.exec(await readFile(new URL('../../supabase/migrations/202611300001_workflow_integrity.sql', import.meta.url), 'utf8'));
+await db.exec(await readFile(new URL('../../supabase/migrations/202611300002_uma_assistance.sql', import.meta.url), 'utf8'));
 await db.exec('set role authenticated');
 async function as(user) { await db.query("select set_config('request.jwt.claim.sub',$1,false)", [user]); }
 async function action(name, payload = {}) {
@@ -140,6 +141,44 @@ assert.deepEqual((await repeatTasks()).map(r=>r.data.date).sort(),['2026-12-30',
 assert.equal((await repeatTasks()).length,4);
 await as(worker);
 await assert.rejects(repeatTasks());
+const batch = {request:crypto.randomUUID(), tasks:[
+  {title:'Cuci baju dari kutipan',date:'2026-12-01',slot:'Pagi'},
+  {title:'Angkat jemuran dari kutipan',date:'2026-12-01',slot:'Sore'},
+]};
+async function rpc(name, data) {
+  return (await db.query(`select public.${name}($1::jsonb) as result`,[JSON.stringify(data)])).rows[0].result;
+}
+async function uma(operation, agreement = null) {
+  return (await db.query('select public.seruma_uma_context($1,$2) as result',[operation,agreement])).rows[0].result;
+}
+await assert.rejects(rpc('seruma_task_batch',batch), /Hanya keluarga/);
+await assert.rejects(uma('receipt'), /tidak|belum tersedia/);
+await assert.rejects(uma('tasks'), /tidak|belum tersedia/);
+assert.deepEqual(await uma('leave'),{});
+const proposal = {request:crypto.randomUUID(),date:'2026-12-04',proposed_date:'2026-12-06',note:'Keperluan pribadi'};
+await assert.rejects(rpc('seruma_leave_proposal',{...proposal,proposed_date:proposal.date}),/berbeda/);
+const proposalRow = (await rpc('seruma_leave_proposal',proposal)).entries.find(r=>r.data.proposed_date===proposal.proposed_date);
+assert.equal(proposalRow.status,'pending');
+assert.equal((await rpc('seruma_leave_proposal',proposal)).entries.filter(r=>r.id===proposalRow.id).length,1);
+await as(other);
+await assert.rejects(uma('agreement',draft.id), /belum tersedia|tidak tersedia/);
+await as(family);
+await assert.rejects(uma('leave'), /belum tersedia/);
+assert.deepEqual(await uma('receipt'),{});
+const context = await uma('agreement',draft.id);
+assert.equal(context.after.birth,undefined);
+assert.equal(context.after.note,undefined);
+await assert.rejects(rpc('seruma_task_batch',{...batch,tasks:[batch.tasks[0],{...batch.tasks[1],slot:'Malam'}]}),/nomor 2/);
+assert.equal((await snapshot()).entries.filter(r=>r.data.title?.endsWith('dari kutipan')).length,0);
+await rpc('seruma_task_batch',batch);
+await rpc('seruma_task_batch',batch);
+assert.equal((await snapshot()).entries.filter(r=>r.data.title?.endsWith('dari kutipan')).length,2);
+await assert.rejects(rpc('seruma_task_batch',{...batch,tasks:[batch.tasks[0]]}), /sudah dipakai/);
+for (let i=0;i<18;i++) assert.deepEqual(await uma('tasks'),{});
+assert.deepEqual(await uma('tasks'),{limited:true});
+await action('offer_date',{id:proposalRow.id,date:proposal.proposed_date});
+await as(worker);
+assert.equal((await action('accept_date',{id:proposalRow.id})).entries.find(r=>r.id===proposalRow.id).data.date,proposal.proposed_date);
 await as(family);
 await action('end');
 await assert.rejects(action('task',taskPayload), /tidak aktif/);
