@@ -8,6 +8,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/design.dart';
+import '../core/uma.dart';
 import '../core/workspace.dart';
 import 'documents.dart';
 import 'forms.dart';
@@ -16,6 +17,7 @@ import 'proofs.dart';
 import 'agreement_wizard.dart';
 import 'notes.dart';
 import 'profile.dart';
+import 'uma.dart';
 
 const when = EntryField('date', 'Tanggal', date: true);
 const note = EntryField('note', 'Keterangan');
@@ -107,6 +109,28 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     if (saved && mounted && action == 'join') {
       setState(() => tab = 0);
       openWorkerAgreement();
+    }
+  }
+
+  Future<void> openUma(UmaKind kind, {Data? agreement}) async {
+    final saved = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => UmaPage(
+          workspace: w,
+          kind: kind,
+          speak: speak,
+          agreement: agreement,
+        ),
+      ),
+    );
+    if (saved == true && mounted) {
+      message(switch (kind) {
+        UmaKind.leave => 'Pengajuan izin sudah dikirim.',
+        UmaKind.receipt => 'Pembayaran menunggu konfirmasi pekerja.',
+        UmaKind.tasks => 'Tugas sudah masuk ke jadwal.',
+        UmaKind.agreement => 'Perjanjian siap ditinjau.',
+      });
     }
   }
 
@@ -681,6 +705,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         Text(row['data']['note'] as String),
         if (row['status'] == 'offered')
           Text("Usulan tanggal: ${row['data']['offer_date']}"),
+        if (row['status'] == 'pending' && row['data']['proposed_date'] != null)
+          Text("Usulan pekerja · ${row['data']['proposed_date']}"),
         if (!w.family && !w.ended && row['status'] == 'offered')
           Wrap(
             spacing: 8,
@@ -703,6 +729,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                 'Setujui izin',
                 () => w.act('approve_leave', {'id': row['id']}),
               ),
+              if (row['data']['proposed_date'] case final String proposed)
+                button(
+                  'Tawarkan tanggal ini',
+                  () =>
+                      w.act('offer_date', {'id': row['id'], 'date': proposed}),
+                ),
               button(
                 'Tawarkan tanggal lain',
                 () => form(
@@ -954,6 +986,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                   ),
                   label: const Text('Ajukan izin'),
                 ),
+              if (!w.ended)
+                UmaAction(
+                  'Bicara ke Uma',
+                  Icons.mic_none_rounded,
+                  onPressed: w.busy ? null : () => openUma(UmaKind.leave),
+                ),
               if (w.records('leave').isNotEmpty) ...[
                 section('Izin saya'),
                 ...leaveCards(),
@@ -1034,6 +1072,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
               ),
             if (!w.ended)
               button('Tambah tugas', () => addTask(date), primary: true),
+            if (!w.ended && w.family)
+              UmaAction(
+                'Tempel chat jadi jadwal',
+                Icons.content_paste_outlined,
+                onPressed: w.busy ? null : () => openUma(UmaKind.tasks),
+              ),
           ],
         ),
         if (rows.isEmpty)
@@ -1166,6 +1210,14 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
               ),
               if (['active', 'superseded'].contains(row['status']))
                 button('Bagikan PDF', () => exportDocument(context, w, row)),
+              if (!w.ended && ['pending', 'active'].contains(row['status']))
+                UmaAction(
+                  'Lihat perubahan',
+                  Icons.compare_arrows_rounded,
+                  onPressed: w.busy
+                      ? null
+                      : () => openUma(UmaKind.agreement, agreement: row),
+                ),
               if (w.family &&
                   row['status'] == 'draft' &&
                   w.data['paired'] == true &&
@@ -1332,6 +1384,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             paymentProof,
           ]),
           primary: true,
+        ),
+      if (w.family && w.data['paired'] == true && !w.ended)
+        UmaAction(
+          'Baca bukti transfer',
+          Icons.document_scanner_outlined,
+          onPressed: w.busy ? null : () => openUma(UmaKind.receipt),
         ),
       if (w.family && w.data['paired'] == true && !w.ended)
         button('Catat kasbon', addAdvance),

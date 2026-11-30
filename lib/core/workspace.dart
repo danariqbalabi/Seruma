@@ -262,7 +262,7 @@ class Workspace extends ChangeNotifier {
   Future<bool> act(String action, [Data payload = const {}]) async {
     if (busy) return false;
     error = null;
-    final args = {...payload, 'request': requestId()};
+    final args = {...payload, 'request': payload['request'] ?? requestId()};
     if (demo) {
       _local(action, args);
       notifyListeners();
@@ -277,16 +277,20 @@ class Workspace extends ChangeNotifier {
           action == 'task' &&
           args['repeat'] != null &&
           args['repeat'] != 'Sekali';
+      final procedure = switch (action) {
+        'task' when series => 'seruma_task_series',
+        'preset' => 'seruma_preset',
+        'task_batch' => 'seruma_task_batch',
+        'leave' when args['proposed_date'] != null => 'seruma_leave_proposal',
+        _ => 'seruma_action',
+      };
       final raw = await client!
           .rpc(
-            series
-                ? 'seruma_task_series'
-                : action == 'preset'
-                ? 'seruma_preset'
-                : 'seruma_action',
-            params: series || action == 'preset'
-                ? {'payload': args}
-                : {'action': action, 'payload': args},
+            procedure,
+            params: {
+              if (procedure == 'seruma_action') 'action': action,
+              'payload': args,
+            },
           )
           .timeout(const Duration(seconds: 12));
       if (_generation != generation) return false;
@@ -321,6 +325,12 @@ class Workspace extends ChangeNotifier {
   }
 
   void _local(String action, Data args) {
+    if (action == 'task_batch') {
+      for (final task in (args['tasks'] as List).cast<Data>().reversed) {
+        _local('task', task);
+      }
+      return;
+    }
     if (action == 'task' &&
         args['repeat'] != null &&
         args['repeat'] != 'Sekali') {

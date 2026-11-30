@@ -69,3 +69,18 @@ Kasbon memerlukan persetujuan pekerja sebelum dipotong dari pembayaran. Riwayat 
 PDF akun nyata memuat QR dan kode SHA-256 rekaman server. Pilih **Cocokkan dokumen** di Profil atau Bantuan untuk membandingkan isinya. Sidik jari berkas PDF ditampilkan secara terpisah. Pesan pengantar RT/RW dan lampiran PDF dibagikan melalui dua tindakan. Catatanku memakai PIN enam angka dan penyimpanan lokal terenkripsi.
 
 Foto tugas tidak dapat diakses setelah tujuh hari. Jika pg_cron tersedia, migration menjadwalkan penghapusan setiap lima menit. Pada instalasi tanpa pg_cron, jalankan fungsi pemeliharaan `private.purge_expired_proofs()` secara berkala.
+
+## Fitur Uma
+
+Mode demo menyediakan contoh sintetis untuk draf izin, pembacaan bukti transfer, perbandingan perjanjian, dan pembuatan jadwal. Akun nyata memproses input yang ditinjau pengguna melalui Edge Function `uma-draft`. Draf disimpan ke alur Seruma hanya setelah pengguna mengonfirmasi. [PRD fitur AI](docs/prd-fitur-ai-seruma.md)
+
+Terapkan migrasi sebelum menerbitkan fungsi ke proyek staging.
+
+```powershell
+npx supabase@3.4.0 db push --remote=PROJECT_REF_STAGING --dry-run
+npx supabase@3.4.0 db push --remote=PROJECT_REF_STAGING
+npx supabase@3.4.0 functions deploy uma-draft --remote=PROJECT_REF_STAGING --use-api
+node tools/db-check/uma-edge.mjs
+```
+
+Tambahkan `GEMINI_API_KEY` melalui **Edge Functions → Secrets** di dashboard proyek. Set `GEMINI_MODEL` bila perlu memakai model yang sudah dievaluasi untuk proyek tersebut. Tanpa key, pengguna tetap bisa memakai input manual dan perbandingan perjanjian dari data asli. Tes Edge Function memakai penyedia simulasi dan data sintetis.
