@@ -1,6 +1,28 @@
 # Seruma
 
-Seruma membantu keluarga dan pekerja rumah tangga mengatur tugas, meninjau kesepakatan, mencatat pembayaran, dan membahas perbedaan nominal. Mode demo memakai data simulasi lokal. Menu di pojok kanan atas bisa berpindah peran sambil mempertahankan perubahan demo dalam sesi yang sama.
+Seruma membantu keluarga dan pekerja rumah tangga mengatur tugas, meninjau kesepakatan, mencatat pembayaran, dan membahas perbedaan nominal. Aplikasi ini dikembangkan untuk kategori Software Development Mobile di SEVENT X.
+
+## Coba Seruma
+
+- **Android.** Instal APK rilis yang disertakan pada pengumpulan karya. Build pengumpulan ditujukan untuk Android 7.0 (API 24) ke atas pada perangkat ARM64.
+- **Preview web.** Buka [Seruma Staging](https://seruma-staging.vercel.app/) untuk melihat tampilan aplikasi dalam ukuran ponsel.
+- **Tutorial 25 detik.** Ketuk **Tonton tutorial** di halaman depan untuk melihat cara pekerja mengajukan izin dan keluarga membaca bukti transfer.
+- **Demo tanpa akun.** Ketuk **Coba Mode Demo**, lalu pilih peran. Untuk berpindah peran, buka menu demo di pojok kanan atas. Perubahan data contoh tetap tersedia selama sesi demo yang sama.
+
+### Alur yang bisa dicoba
+
+| Peran | Alur | Hasil |
+| --- | --- | --- |
+| Pekerja | Hari Ini → Bicara ke Uma | Tinjau tanggal dan alasan sebelum mengirim izin, lalu pindah ke peran keluarga untuk menanggapinya. |
+| Keluarga | Upah → Baca bukti transfer | Tinjau nominal dan tanggal, simpan pembayaran, lalu pindah ke peran pekerja untuk mengonfirmasi penerimaan. |
+| Keluarga | Tugas → Tempel chat jadi jadwal | Pilih dan edit kartu tugas sebelum menambahkannya ke jadwal. |
+| Keluarga dan pekerja | Perjanjian → Lihat perubahan | Bandingkan isi perjanjian, lihat sorotan Uma, dan dengarkan ringkasannya. |
+
+Mode demo memakai data sintetis agar alur bisa dijajal tanpa login. Akun staging yang terhubung ke rumah tangga dapat memakai AI langsung. Pengguna memilih input, meninjau hasil, dan menyimpan dengan persetujuan sendiri. Flutter menyediakan antarmuka Android dan web. Supabase menangani akun, data, dan izin akses. Edge Function `uma-draft` meneruskan permintaan AI yang disetujui ke Gemini.
+
+## Pengumpulan SEVENT X
+
+Kategori Software Development Mobile meminta APK, tautan repositori GitHub publik, proposal, surat pernyataan orisinalitas, dan tautan video demonstrasi YouTube. IPA bersifat opsional. Proposal dan surat mengikuti template panitia. Proposal maksimal 25 halaman di luar sampul, daftar pustaka, dan lampiran. Video demonstrasi maksimal 5 menit dan memakai judul `Nama Tim | SoftDev - SEVENT X National Competition`. Tutorial 25 detik tersedia di aplikasi sebagai panduan singkat. [Portal resmi SEVENT X](https://sevent.zetech.id/)
 
 ## Jalankan aplikasi
 
@@ -55,7 +77,7 @@ Sajikan isi `build/web` melalui HTTPS. Uji pendaftaran, pemulihan kata sandi, pa
 Simpan keystore di luar repo. Buat `android/key.properties` dari [contoh konfigurasi](android/key.properties.example) dan isi nilai lokal. Gunakan konfigurasi Supabase pengujian pada build pilot.
 
 ```powershell
-flutter build apk --release --split-per-abi --dart-define=SUPABASE_URL=https://PROJECT.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=PUBLISHABLE_KEY
+flutter build apk --release --split-per-abi --target-platform android-arm64 --dart-define=SUPABASE_URL=https://PROJECT.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=PUBLISHABLE_KEY
 ```
 
 Periksa tanda tangan APK dengan `apksigner verify --print-certs`, lalu uji instalasi dan pembaruan di perangkat. Build debug digunakan untuk demo internal.
