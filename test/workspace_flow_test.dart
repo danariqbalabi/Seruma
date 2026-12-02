@@ -113,12 +113,50 @@ void main() {
         await tester.tap(swap);
         await tester.pumpAndSettle();
       }
-      for (var i = 0; i < (family ? 5 : 4); i++) {
+      for (var i = 0; i < 5; i++) {
         await tester.tap(find.byType(NavigationDestination).at(i));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
       }
     }
+    await tester.pumpWidget(const SizedBox.shrink());
+    workspace.dispose();
+  });
+  testWidgets('profil pekerja bisa ganti peran dan keluar dari demo', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    SharedPreferences.setMockInitialValues({});
+    final workspace = Workspace(null, await SharedPreferences.getInstance());
+    workspace.startDemo(false);
+    await tester.pumpWidget(Seruma(workspace: workspace));
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byType(NavigationDestination).at(4));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Sari'), findsOneWidget);
+    expect(find.text('Rumah Bu Rina'), findsOneWidget);
+    final change = find.text('Ganti peran');
+    await tester.ensureVisible(change);
+    await tester.pumpAndSettle();
+    await tester.tap(change);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(workspace.family, isTrue);
+    workspace.startDemo(false);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(NavigationDestination).at(4));
+    await tester.pumpAndSettle();
+    final exit = find.text('Keluar dari demo');
+    await tester.ensureVisible(exit);
+    await tester.pumpAndSettle();
+    await tester.tap(exit);
+    await tester.pumpAndSettle();
+    expect(workspace.demo, isFalse);
+    expect(find.text('Coba Mode Demo'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
     workspace.dispose();
   });

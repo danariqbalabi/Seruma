@@ -7,14 +7,16 @@ class ProfileHeader extends StatelessWidget {
     super.key,
     required this.name,
     required this.initial,
-    required this.workers,
+    this.workers,
+    this.account,
     required this.tenure,
     required this.agreementVersion,
   });
 
   final String name;
   final String initial;
-  final String workers;
+  final String? workers;
+  final String? account;
   final String tenure;
   final String agreementVersion;
 
@@ -80,18 +82,29 @@ class ProfileHeader extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const Text(
-                    'Keluarga',
-                    style: TextStyle(fontSize: 13, color: muted),
+                  Text(
+                    workers == null ? 'Pekerja' : 'Keluarga',
+                    style: const TextStyle(fontSize: 13, color: muted),
                   ),
+                  if (account case final String identity)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 5),
+                      child: Text(
+                        identity,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 13, color: muted),
+                      ),
+                    ),
                   const SizedBox(height: 16),
                   IntrinsicHeight(
                     child: Row(
                       children: [
-                        Expanded(
-                          child: _ProfileStat('users', workers, 'Pekerja'),
-                        ),
-                        const VerticalDivider(width: 1),
+                        if (workers case final String count) ...[
+                          Expanded(
+                            child: _ProfileStat('users', count, 'Pekerja'),
+                          ),
+                          const VerticalDivider(width: 1),
+                        ],
                         Expanded(
                           child: _ProfileStat(
                             'clock',
@@ -135,7 +148,7 @@ class _ProfileStat extends StatelessWidget {
       CircleAvatar(
         radius: 18,
         backgroundColor: blue ? blueWash : seaMist,
-        child: HandoffIcon(icon, size: 18, color: blue ? brand : brand),
+        child: HandoffIcon(icon, size: 18, color: brand),
       ),
       Text(
         value,

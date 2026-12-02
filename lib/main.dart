@@ -83,6 +83,14 @@ class _SerumaState extends State<Seruma> {
         key: ValueKey(current.demo ? 'demo' : current.owner),
         workspace: current,
         preferredFamily: preferredFamily,
+        onSwitchAccount: () {
+          if (mounted) {
+            setState(() {
+              preferredFamily = null;
+              login = true;
+            });
+          }
+        },
       );
     } else if (login) {
       page = SignIn(

@@ -34,9 +34,15 @@ final rupiah = NumberFormat.currency(
 );
 
 class Home extends StatefulWidget {
-  const Home({super.key, required this.workspace, this.preferredFamily});
+  const Home({
+    super.key,
+    required this.workspace,
+    required this.onSwitchAccount,
+    this.preferredFamily,
+  });
   final bool? preferredFamily;
   final Workspace workspace;
+  final VoidCallback onSwitchAccount;
 
   @override
   State<Home> createState() => _HomeState();
@@ -475,11 +481,14 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
               if (!ring) ...[
                 Row(
                   children: [
-                    Text(
-                      '$done dari ${rows.length} selesai',
-                      style: const TextStyle(
-                        fontSize: 19,
-                        fontWeight: FontWeight.w700,
+                    Flexible(
+                      flex: 3,
+                      child: Text(
+                        '$done dari ${rows.length} selesai',
+                        style: const TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -2193,13 +2202,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                   icon: 'swap',
                   title: 'Ganti peran',
                   demo: true,
-                  onTap: () {
-                    setState(() {
-                      tab = 0;
-                      guideStep = null;
-                    });
-                    w.startDemo(false);
-                  },
+                  onTap: switchDemoRole,
                 ),
               if (!w.demo && paired && !w.ended)
                 ProfileRow(
@@ -2233,6 +2236,103 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                       },
                 icon: const HandoffIcon('logout', size: 20, color: coral),
                 label: Text(w.demo ? 'Keluar dari demo' : 'Keluar'),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  void switchDemoRole() {
+    setState(() {
+      tab = 0;
+      guideStep = null;
+    });
+    w.startDemo(!w.family);
+  }
+
+  Future<void> signOutWorker() async {
+    final confirmed = await confirm(
+      'Keluar dari akun ini?',
+      'Setelah keluar, kamu bisa masuk dengan akun lain.',
+    );
+    if (!mounted || !confirmed) return;
+    final showSignIn = widget.onSwitchAccount;
+    try {
+      await w.client!.auth.signOut();
+      showSignIn();
+    } catch (_) {
+      if (mounted) message('Belum bisa keluar. Coba lagi.');
+    }
+  }
+
+  Widget workerProfile() {
+    final user = w.demo ? null : w.client?.auth.currentUser;
+    final name = w.demo
+        ? 'Sari'
+        : umaText(user?.userMetadata?['full_name']) ?? 'Akun pekerja';
+    final account = umaText(user?.email) ?? umaText(user?.phone);
+    final agreements = w
+        .records('agreement')
+        .where((row) => ['active', 'superseded'].contains(row['status']));
+    final active = agreements
+        .where((row) => row['status'] == 'active')
+        .firstOrNull;
+    final start = DateTime.tryParse(active?['data']['date'] as String? ?? '');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ProfileHeader(
+          name: name,
+          initial: name.characters.first.toUpperCase(),
+          account: account,
+          tenure: start == null
+              ? '-'
+              : '${serviceMonths(start, DateTime.now())} bln',
+          agreementVersion: active == null ? '-' : 'v${agreements.length}',
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 10,
+            children: [
+              if (w.demo)
+                ProfileRow(
+                  icon: 'swap',
+                  title: 'Ganti peran',
+                  subtitle: 'Lihat sebagai keluarga',
+                  demo: true,
+                  onTap: switchDemoRole,
+                ),
+              ProfileRow(
+                icon: 'logout',
+                title: w.demo ? 'Keluar dari demo' : 'Keluar / ganti akun',
+                onTap: w.busy ? null : (w.demo ? w.stopDemo : signOutWorker),
+              ),
+              panel([
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const HandoffIcon('home', color: brand),
+                  title: Text(w.data['name'] as String? ?? 'Rumah tangga'),
+                  subtitle: Text(
+                    w.ended
+                        ? 'Hubungan kerja berakhir'
+                        : 'Rumah tangga terhubung',
+                  ),
+                ),
+              ], color: blueWash),
+              if (active != null)
+                ProfileRow(
+                  icon: 'doccheck',
+                  title: 'Lihat perjanjian',
+                  onTap: openWorkerAgreement,
+                ),
+              ProfileRow(
+                icon: 'lock',
+                title: 'Privasi & data',
+                onTap: profilePrivacy,
               ),
             ],
           ),
@@ -2364,7 +2464,6 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             await w.act('end');
           }
         }),
-      if (!w.demo) button('Keluar', () => w.client!.auth.signOut()),
     ],
   );
 
@@ -2387,11 +2486,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         if (value == 'exit') {
           w.stopDemo();
         } else {
-          setState(() {
-            tab = 0;
-            guideStep = null;
-          });
-          w.startDemo(!w.family);
+          switchDemoRole();
         }
       },
     );
@@ -2512,10 +2607,10 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     final isFamily = w.family;
     final titles = isFamily
         ? ['Beranda', 'Tugas', 'Perjanjian', 'Upah', 'Profil']
-        : ['Hari Ini', 'Upah & Hak', 'Catatanku', 'Bantuan'];
+        : ['Hari Ini', 'Upah & Hak', 'Catatanku', 'Bantuan', 'Profil'];
     final icons = isFamily
         ? ['home', 'list', 'doccheck', 'wallet', 'user']
-        : ['sun', 'wallet', 'notebook', 'lifebuoy'];
+        : ['sun', 'wallet', 'notebook', 'lifebuoy', 'user'];
     final content = !linked
         ? (w.busy ? const SizedBox.shrink() : menu())
         : isFamily
@@ -2534,10 +2629,10 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
               demoWorkspace: w.demo ? w : null,
             ),
             3 => help(),
+            4 => workerProfile(),
             _ => workerToday(),
           };
-    final hasHero =
-        linked && (tab == 0 || isFamily && tab == 4 || !isFamily && tab == 1);
+    final hasHero = linked && (tab == 0 || tab == 4 || !isFamily && tab == 1);
     final screen = Scaffold(
       appBar: hasHero
           ? null
