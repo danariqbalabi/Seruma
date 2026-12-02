@@ -108,7 +108,7 @@ flutter:
   assets:
     - assets/uma-transparan.png
     - assets/seruma-tutorial.mp4
-    - assets/seruma-tutorial.mp4
+    - assets/seruma-tutorial-preview.webp
     - assets/handoff/
     - assets/PlusJakartaSans-OFL.txt
   fonts:

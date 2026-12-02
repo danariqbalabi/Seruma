@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:seruma/core/design.dart';
+import 'package:seruma/core/tutorial.dart';
 import 'package:seruma/core/workspace.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,7 +12,8 @@ void main() {
     final workspace = Workspace(null, await SharedPreferences.getInstance());
     await tester.pumpWidget(Seruma(workspace: workspace));
     expect(find.text('Seruma'), findsOneWidget);
-    expect(find.text('Tonton tutorial · 25 detik'), findsOneWidget);
+    expect(find.byType(TutorialPreview), findsOneWidget);
+    expect(find.byTooltip('Putar video tutorial'), findsOneWidget);
     expect(find.text('Saya Keluarga'), findsOneWidget);
     expect(find.text('Saya Pekerja'), findsOneWidget);
     await tester.ensureVisible(find.text('Coba Mode Demo'));

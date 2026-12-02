@@ -3,166 +3,202 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
-class TutorialButton extends StatelessWidget {
-  const TutorialButton({super.key});
+class TutorialPreview extends StatefulWidget {
+  const TutorialPreview({super.key});
 
   @override
-  Widget build(BuildContext context) => OutlinedButton.icon(
-    onPressed: () => showDialog<void>(
-      context: context,
-      builder: (_) => const _TutorialDialog(),
-    ),
-    icon: const Icon(Icons.play_circle_outline_rounded, size: 24),
-    style: OutlinedButton.styleFrom(
-      foregroundColor: Colors.white,
-      backgroundColor: const Color(0x220a3152),
-      side: const BorderSide(color: Color(0x88ffffff)),
-      minimumSize: const Size(0, 52),
-    ),
-    label: const Text('Tonton tutorial · 25 detik'),
-  );
+  State<TutorialPreview> createState() => _TutorialPreviewState();
 }
 
-class _TutorialDialog extends StatefulWidget {
-  const _TutorialDialog();
+class _TutorialPreviewState extends State<TutorialPreview> {
+  VideoPlayerController? _video;
+  bool _loading = false;
+  bool _visible = true;
 
   @override
-  State<_TutorialDialog> createState() => _TutorialDialogState();
-}
-
-class _TutorialDialogState extends State<_TutorialDialog> {
-  late final VideoPlayerController _video = VideoPlayerController.asset(
-    'assets/seruma-tutorial.mp4',
-  );
-  late final Future<void> _ready = _video.initialize().timeout(
-    const Duration(seconds: 15),
-  );
-
-  @override
-  void initState() {
-    super.initState();
-    // Start loading after the user opens the tutorial.
-    _ready.ignore();
-  }
-
-  @override
-  void dispose() {
-    unawaited(_video.dispose());
-    super.dispose();
-  }
-
-  Future<void> _toggle() async {
-    try {
-      if (_video.value.isPlaying) {
-        await _video.pause();
-      } else {
-        if (_video.value.isCompleted) await _video.seekTo(Duration.zero);
-        await _video.play();
-      }
-    } catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Video gagal diputar. Coba lagi.')),
-      );
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _visible = TickerMode.of(context);
+    final video = _video;
+    if (!_visible && video != null && video.value.isPlaying) {
+      unawaited(video.pause().catchError((Object _) {}));
     }
   }
 
   @override
-  Widget build(BuildContext context) => Dialog(
-    insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-      child: SizedBox(
-        width: 312,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    'Tutorial Seruma',
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Tutup tutorial',
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close),
-                ),
-              ],
-            ),
-            Flexible(
-              child: FutureBuilder<void>(
-                future: _ready,
-                builder: (context, loading) {
-                  if (loading.hasError) {
-                    return const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 20),
-                      child: Text(
-                        'Video belum bisa dibuka. Tutup dan coba lagi.',
-                      ),
-                    );
-                  }
-                  if (loading.connectionState != ConnectionState.done) {
-                    return const Padding(
-                      padding: EdgeInsets.all(24),
-                      child: CircularProgressIndicator(
-                        semanticsLabel: 'Memuat tutorial',
-                      ),
-                    );
-                  }
-                  return ValueListenableBuilder<VideoPlayerValue>(
-                    valueListenable: _video,
-                    builder: (context, value, _) {
-                      if (value.hasError) {
-                        return const Text(
-                          'Video gagal diputar. Tutup dan coba lagi.',
-                        );
-                      }
-                      return Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Flexible(
-                            child: Center(
-                              child: AspectRatio(
-                                aspectRatio: value.aspectRatio,
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(14),
-                                  child: VideoPlayer(_video),
+  void dispose() {
+    final video = _video;
+    if (video != null) unawaited(video.dispose());
+    super.dispose();
+  }
+
+  Future<void> _toggle() async {
+    if (_loading) return;
+    var video = _video;
+    if (video == null || video.value.hasError) {
+      if (video != null) unawaited(video.dispose());
+      video = VideoPlayerController.asset('assets/seruma-tutorial.mp4');
+      setState(() {
+        _video = video;
+        _loading = true;
+      });
+      try {
+        await video.initialize().timeout(const Duration(seconds: 15));
+      } catch (_) {
+        if (!mounted) return;
+        unawaited(video.dispose());
+        setState(() {
+          _video = null;
+          _loading = false;
+        });
+        _showError();
+        return;
+      }
+      if (!mounted) return;
+      setState(() => _loading = false);
+    }
+    if (!_visible) return;
+    try {
+      if (video.value.isPlaying) {
+        await video.pause();
+      } else {
+        if (video.value.isCompleted) await video.seekTo(Duration.zero);
+        if (mounted && _visible) await video.play();
+      }
+    } catch (_) {
+      if (mounted) _showError();
+    }
+  }
+
+  void _showError() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Video belum bisa diputar. Ketuk untuk coba lagi.'),
+      ),
+    );
+  }
+
+  Widget _frame(VideoPlayerController? video, VideoPlayerValue? value) {
+    final ready = value?.isInitialized == true && value?.hasError != true;
+    final playing = ready && value!.isPlaying;
+    final label = playing
+        ? 'Jeda video'
+        : value?.isCompleted == true
+        ? 'Putar ulang video'
+        : 'Putar video tutorial';
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (ready)
+          IgnorePointer(child: VideoPlayer(video!))
+        else
+          Image.asset(
+            'assets/seruma-tutorial-preview.webp',
+            fit: BoxFit.cover,
+            excludeFromSemantics: true,
+          ),
+        Positioned.fill(
+          child: Material(
+            type: MaterialType.transparency,
+            child: _loading
+                ? const Center(
+                    child: CircularProgressIndicator(
+                      color: Colors.white,
+                      semanticsLabel: 'Memuat video',
+                    ),
+                  )
+                : Semantics(
+                    button: true,
+                    child: Tooltip(
+                      message: label,
+                      child: InkWell(
+                        onTap: _toggle,
+                        child: Align(
+                          alignment: playing
+                              ? Alignment.bottomLeft
+                              : Alignment.center,
+                          child: Padding(
+                            padding: playing
+                                ? const EdgeInsets.all(10)
+                                : EdgeInsets.zero,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: const Color(0xd911304d),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: const Color(0xcaffffff),
+                                ),
+                              ),
+                              child: Padding(
+                                padding: EdgeInsets.all(playing ? 5 : 12),
+                                child: Icon(
+                                  playing
+                                      ? Icons.pause_rounded
+                                      : value?.isCompleted == true
+                                      ? Icons.replay_rounded
+                                      : Icons.play_arrow_rounded,
+                                  color: Colors.white,
+                                  size: playing ? 21 : 29,
                                 ),
                               ),
                             ),
                           ),
-                          const SizedBox(height: 10),
-                          VideoProgressIndicator(_video, allowScrubbing: true),
-                          const SizedBox(height: 8),
-                          FilledButton.icon(
-                            onPressed: _toggle,
-                            icon: Icon(
-                              value.isPlaying
-                                  ? Icons.pause_rounded
-                                  : Icons.play_arrow_rounded,
-                            ),
-                            label: Text(
-                              value.isPlaying
-                                  ? 'Jeda video'
-                                  : value.isCompleted
-                                  ? 'Putar ulang'
-                                  : 'Putar video',
-                            ),
-                          ),
-                        ],
-                      );
-                    },
-                  );
-                },
+                        ),
+                      ),
+                    ),
+                  ),
+          ),
+        ),
+        if (ready)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: VideoProgressIndicator(video!, allowScrubbing: true),
+          ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final video = _video;
+    final height = (MediaQuery.sizeOf(context).height * .30).clamp(
+      200.0,
+      252.0,
+    );
+    return Center(
+      child: SizedBox(
+        height: height,
+        width: height * 9 / 16,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            color: const Color(0xff123959),
+            border: Border.all(color: const Color(0x7affffff)),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x52082846),
+                blurRadius: 24,
+                offset: Offset(0, 9),
               ),
+            ],
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(1),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(17),
+              child: video == null
+                  ? _frame(null, null)
+                  : ValueListenableBuilder(
+                      valueListenable: video,
+                      builder: (context, value, _) => _frame(video, value),
+                    ),
             ),
-          ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }

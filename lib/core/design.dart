@@ -257,12 +257,12 @@ class Welcome extends StatelessWidget {
       child: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) => SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 72, 24, 32),
+            padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
             child: Center(
               child: ConstrainedBox(
                 constraints: BoxConstraints(
                   maxWidth: 390,
-                  minHeight: (constraints.maxHeight - 104).clamp(
+                  minHeight: (constraints.maxHeight - 56).clamp(
                     0.0,
                     double.infinity,
                   ),
@@ -273,11 +273,11 @@ class Welcome extends StatelessWidget {
                     children: [
                       Center(
                         child: Container(
-                          width: 88,
-                          height: 88,
+                          width: 72,
+                          height: 72,
                           decoration: BoxDecoration(
                             color: Colors.white,
-                            borderRadius: BorderRadius.circular(28),
+                            borderRadius: BorderRadius.circular(24),
                             boxShadow: const [
                               BoxShadow(
                                 color: Color(0x40082846),
@@ -289,12 +289,12 @@ class Welcome extends StatelessWidget {
                           alignment: Alignment.center,
                           child: const HandoffIcon(
                             'home',
-                            size: 44,
+                            size: 38,
                             color: brand,
                           ),
                         ),
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 16),
                       const Text(
                         'Seruma',
                         textAlign: TextAlign.center,
@@ -304,7 +304,7 @@ class Welcome extends StatelessWidget {
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 8),
                       const Text(
                         'Hubungan kerja yang jelas untuk keluarga dan pekerja',
                         textAlign: TextAlign.center,
@@ -314,11 +314,11 @@ class Welcome extends StatelessWidget {
                           height: 1.5,
                         ),
                       ),
-                      const SizedBox(height: 22),
-                      const TutorialButton(),
+                      const SizedBox(height: 16),
+                      const TutorialPreview(),
                       if (start != null || demo != null) ...[
                         const Spacer(),
-                        const SizedBox(height: 32),
+                        const SizedBox(height: 24),
                         if (demo != null)
                           FilledButton.icon(
                             onPressed: () => Navigator.of(context).push(
