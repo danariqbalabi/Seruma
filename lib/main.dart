@@ -208,6 +208,9 @@ class _SignInState extends State<SignIn> {
     appBar: AppBar(
       leading: BackButton(onPressed: widget.close),
       title: Text(register ? 'Buat akun' : 'Masuk'),
+      actions: const [
+        Padding(padding: EdgeInsets.only(right: 16), child: UmaLogo(size: 40)),
+      ],
     ),
     body: ListView(
       padding: const EdgeInsets.all(24),

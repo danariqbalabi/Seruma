@@ -646,6 +646,21 @@ enum UmaExpression {
 
   const UmaExpression(this.file);
   final String file;
+  String get asset => 'assets/uma/$file.png';
+}
+
+class UmaLogo extends StatelessWidget {
+  const UmaLogo({super.key, required this.size});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Image.asset(
+    UmaExpression.waving.asset,
+    width: size,
+    height: size,
+    semanticLabel: 'Logo Seruma',
+  );
 }
 
 class UmaMascot extends StatefulWidget {
@@ -686,7 +701,7 @@ class _UmaMascotState extends State<UmaMascot>
         icon: AnimatedBuilder(
           animation: motion,
           child: Image.asset(
-            'assets/uma/${(greeted ? UmaExpression.love : widget.expression).file}.png',
+            (greeted ? UmaExpression.love : widget.expression).asset,
             width: widget.size,
             height: widget.size,
             excludeFromSemantics: true,

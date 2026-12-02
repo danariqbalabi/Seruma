@@ -2557,7 +2557,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       };
       return Row(
         children: [
-          const HandoffIcon('home', color: Colors.white, size: 36),
+          const UmaLogo(size: 44),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -2645,6 +2645,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                 ),
               ),
               actions: [
+                if (!linked) const UmaLogo(size: 40),
                 if (w.demo)
                   demoMenu()
                 else
