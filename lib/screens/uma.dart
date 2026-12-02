@@ -273,6 +273,8 @@ class _UmaPageState extends State<UmaPage> with WidgetsBindingObserver {
           ? <String, dynamic>{}
           : sample
           ? umaDemo(kind)
+          : w.demo && kind == UmaKind.leave
+          ? umaDemoLeave(input.text, today: DateTime.now())
           : await requestUma(
               w,
               kind,
@@ -491,7 +493,9 @@ class _UmaPageState extends State<UmaPage> with WidgetsBindingObserver {
 
   Widget get notice => Text(
     w.demo
-        ? 'Mode demo memakai contoh sintetis.'
+        ? kind == UmaKind.leave
+              ? 'Di demo, teksmu dipakai untuk membuat draf di perangkat ini.'
+              : 'Mode demo memakai contoh sintetis.'
         : switch (kind) {
             UmaKind.leave => 'Seruma mengirim rekaman atau teks yang kamu pilih ke Google Gemini setelah kamu menekan Proses dengan Uma.',
             UmaKind.receipt => 'Seruma mengirim foto sesuai pratinjau ke Google Gemini setelah kamu menekan Proses dengan Uma.',
@@ -503,7 +507,10 @@ class _UmaPageState extends State<UmaPage> with WidgetsBindingObserver {
 
   List<Widget> get capture => [
     intro(switch (kind) {
-      UmaKind.leave => 'Rekam atau ketik permintaan izinmu.',
+      UmaKind.leave =>
+        w.demo
+            ? 'Ketik atau tempel pesan izin untuk membuat draf.'
+            : 'Rekam, ketik, atau tempel permintaan izinmu.',
       UmaKind.receipt => 'Gunakan kamera atau pilih foto dari galeri.',
       UmaKind.tasks => 'Tempel bagian percakapan yang berisi tugas.',
       UmaKind.agreement => '',
@@ -559,15 +566,15 @@ class _UmaPageState extends State<UmaPage> with WidgetsBindingObserver {
               label: const Text('Putar rekaman'),
             ),
         ],
-        if (w.demo) const Text(sampleLeave),
-        if (!w.demo && !recording && audio == null)
+        if (!recording && audio == null)
           TextField(
             controller: input,
             enabled: !busy,
             maxLength: 1500,
             maxLines: 3,
             decoration: const InputDecoration(
-              labelText: 'Atau ketik ucapanmu',
+              labelText: 'Ketik atau tempel pesan izin',
+              hintText: sampleLeave,
               alignLabelWithHint: true,
             ),
             onChanged: (_) => setState(() {}),
@@ -649,17 +656,23 @@ class _UmaPageState extends State<UmaPage> with WidgetsBindingObserver {
           onChanged: (_) => setState(() {}),
         ),
       notice,
-      if (w.demo)
-        FilledButton.icon(
-          onPressed: busy ? null : () => process(sample: true),
-          icon: const Icon(Icons.auto_awesome_outlined),
-          label: const Text('Coba contoh demo'),
-        )
-      else
+      if (!w.demo || kind == UmaKind.leave)
         FilledButton.icon(
           onPressed: busy || recording || !hasInput ? null : process,
           icon: const Icon(Icons.auto_awesome_outlined),
           label: const Text('Proses dengan Uma'),
+        ),
+      if (w.demo && kind == UmaKind.leave)
+        OutlinedButton.icon(
+          onPressed: busy ? null : () => process(sample: true),
+          icon: const Icon(Icons.play_arrow_outlined),
+          label: const Text('Coba contoh demo'),
+        ),
+      if (w.demo && kind != UmaKind.leave)
+        FilledButton.icon(
+          onPressed: busy ? null : () => process(sample: true),
+          icon: const Icon(Icons.auto_awesome_outlined),
+          label: const Text('Coba contoh demo'),
         ),
       TextButton(
         onPressed: busy || recording

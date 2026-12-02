@@ -82,6 +82,43 @@ void main() {
     await end(tester, w);
   });
 
+  testWidgets('demo membuat draf izin dari teks pekerja sendiri', (
+    tester,
+  ) async {
+    final w = await start(tester, family: false);
+    await tap(tester, 'Bicara ke Uma');
+    final editor = find.byType(TextField).first;
+    await tester.ensureVisible(editor);
+    const typed = 'Besok saya izin menemani ibu ke dokter.';
+    await tester.enterText(editor, typed);
+    await tap(tester, 'Proses dengan Uma');
+    expect(w.records('leave'), isEmpty);
+    expect(find.text(typed), findsOneWidget);
+    await tap(tester, 'Kirim pengajuan');
+    final leave = w.records('leave').single;
+    final now = DateTime.now();
+    expect(
+      leave['data']['date'],
+      dateText(DateTime(now.year, now.month, now.day + 1)),
+    );
+    expect(leave['data']['note'], typed);
+    expect(leave['data']['proposed_date'], isNull);
+    await end(tester, w);
+  });
+
+  test('demo membiarkan tanggal kosong ketika tanggal belum jelas', () {
+    final today = DateTime(2026, 12, 31);
+    expect(
+      umaDemoLeave('Besok saya izin.', today: today)['date'],
+      '2027-01-01',
+    );
+    expect(umaDemoLeave('Izin besok atau lusa.', today: today)['date'], isNull);
+    expect(
+      umaDemoLeave('Saya mau izin periksa.', today: today)['date'],
+      isNull,
+    );
+  });
+
   testWidgets('bukti transfer dengan dua nominal menunggu pilihan dan simpan', (
     tester,
   ) async {

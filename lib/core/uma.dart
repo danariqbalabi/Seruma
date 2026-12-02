@@ -108,6 +108,25 @@ Data umaDemo(UmaKind kind) {
   };
 }
 
+Data umaDemoLeave(String text, {required DateTime today}) {
+  final note = text.trim();
+  final mentions = RegExp(
+    r'\b(hari ini|besok|lusa|\d{4}-\d{2}-\d{2})\b',
+    caseSensitive: false,
+  ).allMatches(note).map((match) => match[0]!.toLowerCase()).toSet();
+  final mention = mentions.length == 1 ? mentions.single : null;
+  final offset = switch (mention) {
+    'hari ini' => 0,
+    'besok' => 1,
+    'lusa' => 2,
+    _ => null,
+  };
+  final date = offset == null
+      ? umaDate(mention)
+      : dateText(DateTime(today.year, today.month, today.day + offset));
+  return {'note': note, 'date': date};
+}
+
 class UmaRecording {
   final _recorder = AudioRecorder();
   final _pcm = BytesBuilder(copy: false);
