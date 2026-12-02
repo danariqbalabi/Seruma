@@ -49,6 +49,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   int tab = 0;
   bool large = false;
   DateTime taskDate = DateTime.now();
+  int? guideStep;
+  final guideTarget = GlobalKey();
 
   @override
   void initState() {
@@ -80,6 +82,84 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
 
   void message(String text) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+
+  void setGuide(int? step) {
+    setState(() => guideStep = step);
+    if (step == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = guideTarget.currentContext;
+      if (mounted && guideStep == step && target != null) {
+        unawaited(Scrollable.ensureVisible(target, alignment: .65));
+      }
+    });
+  }
+
+  Widget guideStart() => TextButton.icon(
+    onPressed: () => setGuide(0),
+    style: TextButton.styleFrom(foregroundColor: Colors.white),
+    icon: const Icon(Icons.touch_app_outlined, size: 20),
+    label: const Text('Ikuti panduan demo'),
+  );
+
+  Widget guideHighlight(bool selected, Widget child) => selected
+      ? Container(
+          key: guideTarget,
+          decoration: BoxDecoration(
+            color: const Color(0xfffff1ce),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xffc07708), width: 2),
+          ),
+          padding: const EdgeInsets.all(5),
+          child: child,
+        )
+      : child;
+
+  Widget guideHint() {
+    final steps = w.family
+        ? [
+            'Ketuk tab Tugas untuk melihat jadwal hari ini.',
+            'Ketuk Tambah tugas untuk melihat tiga cara menyusun jadwal.',
+            'Ketuk tab Upah untuk membuka catatan pembayaran.',
+            'Ketuk Baca bukti transfer untuk mencoba draf pembayaran.',
+          ]
+        : [
+            'Ketuk Bicara ke Uma untuk mencoba draf izin.',
+            'Ketuk tab Upah & Hak untuk melihat pembayaran dari keluarga.',
+          ];
+    return Material(
+      color: const Color(0xfffff6de),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 6, 8),
+        child: Row(
+          children: [
+            const Icon(
+              Icons.touch_app_outlined,
+              color: Color(0xff8a5100),
+              size: 19,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  steps[guideStep!],
+                  style: const TextStyle(
+                    color: ink,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+            TextButton(
+              onPressed: () => setGuide(null),
+              child: const Text('Lewati'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   Future<void> speak(String text) async {
     try {
@@ -435,7 +515,11 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 12,
-        children: [heroHeader(), const SizedBox.shrink(), ...children],
+        children: [
+          heroHeader(),
+          if (w.demo && tab == 0 && guideStep == null) guideStart(),
+          ...children,
+        ],
       ),
     ),
   );
@@ -812,26 +896,86 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     );
   }
 
-  Future<void> addTask(String date) => form(
-    'Tugas baru',
-    'task',
-    const [
-      EntryField(
-        'repeat',
-        'Pengulangan',
-        options: ['Sekali', 'Harian selama 7 hari', 'Mingguan selama 4 minggu'],
+  Future<void> addTask(String date) async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (sheet) => SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const ListTile(
+              title: Text(
+                'Tambah tugas',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.edit_outlined),
+              title: const Text('Isi sendiri'),
+              subtitle: const Text('Tentukan tugas, tanggal, dan waktu.'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.pop(sheet, 'manual'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.content_paste_outlined),
+              title: const Text('Tempel chat jadi jadwal'),
+              subtitle: const Text('Uma menyusun draf dari kutipan pesan.'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.pop(sheet, 'chat'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.checklist_rounded),
+              title: const Text('Pilih contoh jadwal'),
+              subtitle: const Text(
+                'Tambahkan tiga tugas siap pakai sesuai kebutuhan rumah.',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.pop(sheet, 'preset'),
+            ),
+          ],
+        ),
       ),
-      EntryField('title', 'Nama tugas'),
-      EntryField('slot', 'Waktu', options: ['Pagi', 'Siang', 'Sore']),
-    ],
-    {'date': date},
-  );
+    );
+    if (!mounted || choice == null) return;
+    switch (choice) {
+      case 'manual':
+        await manualTask(date);
+      case 'chat':
+        await openUma(UmaKind.tasks);
+      case 'preset':
+        await form('Pilih contoh jadwal', 'preset', [
+          EntryField(
+            'preset',
+            'Jenis rumah tangga',
+            options: presets.keys.toList(),
+          ),
+          EntryField('date', 'Tanggal jadwal', date: true, initial: date),
+        ]);
+    }
+    if (mounted && guideStep == 1 && w.family) setGuide(2);
+  }
 
-  Future<void> addAdvance() => form(
-    'Kasbon untuk dikonfirmasi',
-    'advance',
-    const [amount, EntryField('date', 'Tanggal potong gaji', date: true), note],
-  );
+  Future<void> manualTask(String date) => form('Tugas baru', 'task', [
+    const EntryField('title', 'Nama tugas'),
+    EntryField('date', 'Tanggal tugas', date: true, initial: date),
+    const EntryField(
+      'repeat',
+      'Pengulangan',
+      options: ['Sekali', 'Harian selama 7 hari', 'Mingguan selama 4 minggu'],
+    ),
+    const EntryField('slot', 'Waktu', options: ['Pagi', 'Siang', 'Sore']),
+  ]);
+
+  Future<void> addAdvance() =>
+      form('Kasbon untuk dikonfirmasi', 'advance', const [
+        amount,
+        EntryField('date', 'Tanggal potong gaji', date: true),
+        EntryField('note', 'Keterangan (opsional)', optional: true),
+      ]);
 
   Future<void> openRights(Data agreement) => Navigator.push<void>(
     context,
@@ -1004,10 +1148,18 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                   label: const Text('Ajukan izin'),
                 ),
               if (!w.ended)
-                UmaAction(
-                  'Bicara ke Uma',
-                  Icons.mic_none_rounded,
-                  onPressed: w.busy ? null : () => openUma(UmaKind.leave),
+                guideHighlight(
+                  w.demo && guideStep == 0,
+                  UmaAction(
+                    'Bicara ke Uma',
+                    Icons.mic_none_rounded,
+                    onPressed: w.busy
+                        ? null
+                        : () async {
+                            await openUma(UmaKind.leave);
+                            if (mounted && guideStep == 0) setGuide(1);
+                          },
+                  ),
                 ),
               if (w.records('leave').isNotEmpty) ...[
                 section('Izin saya'),
@@ -1063,40 +1215,14 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        section(w.family ? 'Tugas' : 'Hari Ini', w.data['name'] as String?),
-        taskSummary(taskDate, rows),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            button('Pilih tanggal', pickTaskDate),
-            if (!w.ended && w.family)
-              button(
-                'Pakai paket tugas',
-                () => form(
-                  'Paket tugas untuk $date',
-                  'preset',
-                  [
-                    EntryField(
-                      'preset',
-                      'Jenis rumah tangga',
-                      options: presets.keys.toList(),
-                    ),
-                  ],
-                  {'date': date},
-                ),
-              ),
-            if (!w.ended)
-              button('Tambah tugas', () => addTask(date), primary: true),
-            if (!w.ended && w.family)
-              UmaAction(
-                'Tempel chat jadi jadwal',
-                Icons.content_paste_outlined,
-                onPressed: w.busy ? null : () => openUma(UmaKind.tasks),
-              ),
-          ],
+        Text(
+          date == dateText(DateTime.now())
+              ? 'Jadwal hari ini'
+              : 'Jadwal ${DateFormat('d MMMM', 'id_ID').format(taskDate)}',
+          style: const TextStyle(color: muted, fontWeight: FontWeight.w600),
         ),
+        const SizedBox(height: 8),
+        taskSummary(taskDate, rows),
         if (rows.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 24),
@@ -1165,6 +1291,23 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                 if (row['status'] == 'done') proof(row, !w.family),
               ]),
           ],
+        const SizedBox(height: 14),
+        if (!w.ended && w.family)
+          guideHighlight(
+            w.demo && guideStep == 1,
+            button('Tambah tugas', () => addTask(date), primary: true),
+          ),
+        const SizedBox(height: 6),
+        TextButton.icon(
+          onPressed: pickTaskDate,
+          icon: const Icon(Icons.calendar_today_outlined, size: 17),
+          label: const Text('Lihat jadwal hari lain'),
+        ),
+        if (date != dateText(DateTime.now()))
+          TextButton(
+            onPressed: () => setState(() => taskDate = DateTime.now()),
+            child: const Text('Kembali ke hari ini'),
+          ),
       ],
     );
   }
@@ -1375,10 +1518,11 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
 
   Widget payments() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 10,
     children: [
-      section(
-        w.family ? 'Upah' : 'Upah & Hak',
+      const Text(
         'Lihat rincian pembayaran dan jawaban kedua pihak.',
+        style: TextStyle(color: muted),
       ),
       for (final active
           in w
@@ -1403,10 +1547,18 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           primary: true,
         ),
       if (w.family && w.data['paired'] == true && !w.ended)
-        UmaAction(
-          'Baca bukti transfer',
-          Icons.document_scanner_outlined,
-          onPressed: w.busy ? null : () => openUma(UmaKind.receipt),
+        guideHighlight(
+          w.demo && guideStep == 3,
+          UmaAction(
+            'Baca bukti transfer',
+            Icons.document_scanner_outlined,
+            onPressed: w.busy
+                ? null
+                : () async {
+                    await openUma(UmaKind.receipt);
+                    if (mounted && guideStep == 3) setGuide(null);
+                  },
+          ),
         ),
       if (w.family && w.data['paired'] == true && !w.ended)
         button('Catat kasbon', addAdvance),
@@ -1425,7 +1577,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           rupiah.format(item['data']['amount']),
           style: const TextStyle(fontSize: 23, fontWeight: FontWeight.bold),
         ),
-        Text(item['data']['note'] as String),
+        if ((item['data']['note'] as String? ?? '').isNotEmpty)
+          Text(item['data']['note'] as String),
         Text(
           "Tanggal potong ${item['data']['date']} \u00b7 ${label(item['status'])}",
         ),
@@ -2036,7 +2189,10 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                   title: 'Ganti peran',
                   demo: true,
                   onTap: () {
-                    setState(() => tab = 0);
+                    setState(() {
+                      tab = 0;
+                      guideStep = null;
+                    });
                     w.startDemo(false);
                   },
                 ),
@@ -2226,7 +2382,10 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         if (value == 'exit') {
           w.stopDemo();
         } else {
-          setState(() => tab = 0);
+          setState(() {
+            tab = 0;
+            guideStep = null;
+          });
           w.startDemo(!w.family);
         }
       },
@@ -2320,7 +2479,10 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             demoMenu(child: avatar)
           else
             InkWell(
-              onTap: () => setState(() => tab = 4),
+              onTap: () => setState(() {
+                tab = 4;
+                guideStep = null;
+              }),
               borderRadius: BorderRadius.circular(14),
               child: avatar,
             ),
@@ -2402,33 +2564,70 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
               decoration: const BoxDecoration(
                 border: Border(top: BorderSide(color: line)),
               ),
-              child: NavigationBar(
-                height: isFamily ? 80 : 92,
-                selectedIndex: tab.clamp(0, titles.length - 1),
-                onDestinationSelected: (index) {
-                  unawaited(tts.stop());
-                  setState(() => tab = index);
-                },
-                destinations: [
-                  for (var i = 0; i < titles.length; i++)
-                    NavigationDestination(
-                      icon: isFamily && i == 2
-                          ? const CircleAvatar(
-                              backgroundColor: teal,
-                              foregroundColor: Colors.white,
-                              child: HandoffIcon(
-                                'doccheck',
-                                size: 24,
-                                color: Colors.white,
-                              ),
-                            )
-                          : HandoffIcon(
-                              icons[i],
-                              size: 22,
-                              color: i == tab ? brand : muted,
-                            ),
-                      label: titles[i],
-                    ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (w.demo && guideStep != null) guideHint(),
+                  NavigationBar(
+                    height: isFamily ? 80 : 92,
+                    selectedIndex: tab.clamp(0, titles.length - 1),
+                    onDestinationSelected: (index) {
+                      unawaited(tts.stop());
+                      setState(() {
+                        if (isFamily && index == 1 && tab != 1) {
+                          taskDate = DateTime.now();
+                        }
+                        tab = index;
+                      });
+                      if (!w.demo || guideStep == null) return;
+                      if (isFamily && index == 1 && guideStep == 0) {
+                        setGuide(1);
+                      } else if (isFamily && index == 3 && guideStep == 2) {
+                        setGuide(3);
+                      } else if (!isFamily && index == 1 && guideStep == 1) {
+                        setGuide(null);
+                      } else if (isFamily && index != 1 && guideStep == 1 ||
+                          isFamily && index != 3 && guideStep == 3 ||
+                          !isFamily && index != 0 && guideStep == 0) {
+                        setGuide(null);
+                      }
+                    },
+                    destinations: [
+                      for (var i = 0; i < titles.length; i++)
+                        NavigationDestination(
+                          icon:
+                              w.demo &&
+                                  ((isFamily && guideStep == 0 && i == 1) ||
+                                      (isFamily && guideStep == 2 && i == 3) ||
+                                      (!isFamily && guideStep == 1 && i == 1))
+                              ? CircleAvatar(
+                                  radius: 20,
+                                  backgroundColor: const Color(0xffffdf8a),
+                                  child: HandoffIcon(
+                                    icons[i],
+                                    size: 22,
+                                    color: ink,
+                                  ),
+                                )
+                              : isFamily && i == 2
+                              ? const CircleAvatar(
+                                  backgroundColor: teal,
+                                  foregroundColor: Colors.white,
+                                  child: HandoffIcon(
+                                    'doccheck',
+                                    size: 24,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : HandoffIcon(
+                                  icons[i],
+                                  size: 22,
+                                  color: i == tab ? brand : muted,
+                                ),
+                          label: titles[i],
+                        ),
+                    ],
+                  ),
                 ],
               ),
             )

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../core/rupiah.dart';
 import '../core/workspace.dart';
 import 'proofs.dart';
 
@@ -15,6 +16,7 @@ class EntryField {
     this.date = false,
     this.money = false,
     this.proof = false,
+    this.optional = false,
     this.initial,
   });
   final String key;
@@ -23,6 +25,7 @@ class EntryField {
   final bool date;
   final bool money;
   final bool proof;
+  final bool optional;
   final String? initial;
 }
 
@@ -135,6 +138,37 @@ class _FormState extends State<_Form> {
     ];
   }
 
+  Widget taskChoices(EntryField field, List<String> options) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: 6,
+    children: [
+      Text(field.label, style: Theme.of(context).textTheme.titleSmall),
+      Wrap(
+        spacing: 6,
+        runSpacing: 4,
+        children: [
+          for (final option in options)
+            ChoiceChip(
+              label: Text(switch (option) {
+                'Harian selama 7 hari' => 'Harian · 7 hari',
+                'Mingguan selama 4 minggu' => 'Mingguan · 4 minggu',
+                _ => option,
+              }),
+              avatar: switch (option) {
+                'Pagi' => const Icon(Icons.wb_twilight_rounded, size: 17),
+                'Siang' => const Icon(Icons.wb_sunny_outlined, size: 17),
+                'Sore' => const Icon(Icons.nights_stay_outlined, size: 17),
+                _ => null,
+              },
+              selected: values[field.key] == option,
+              onSelected: (_) => setState(() => values[field.key] = option),
+              materialTapTargetSize: MaterialTapTargetSize.padded,
+            ),
+        ],
+      ),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) => AlertDialog(
     title: Text(widget.title),
@@ -191,6 +225,9 @@ class _FormState extends State<_Form> {
                       ],
                     ),
                   ),
+                  EntryField(options: final List<String> options)
+                      when field.key == 'repeat' || field.key == 'slot' =>
+                    taskChoices(field, options),
                   EntryField(options: final List<String> options) =>
                     DropdownButtonFormField<String>(
                       isExpanded: true,
@@ -210,10 +247,13 @@ class _FormState extends State<_Form> {
                   _ => TextFormField(
                     initialValue: field.initial,
                     decoration: InputDecoration(labelText: field.label),
+                    inputFormatters: field.money
+                        ? const [RupiahInputFormatter()]
+                        : null,
                     maxLength: field.key == 'note'
                         ? (values.containsKey('hours') ? 1900 : 2000)
                         : field.money
-                        ? 10
+                        ? null
                         : 100,
                     maxLines: field.key == 'note' ? 3 : 1,
                     keyboardType: field.money
@@ -221,18 +261,20 @@ class _FormState extends State<_Form> {
                         : TextInputType.text,
                     validator: (raw) {
                       final value = raw?.trim() ?? '';
-                      if (value.isEmpty) return 'Wajib diisi';
-                      final amount = int.tryParse(value);
+                      if (value.isEmpty) {
+                        return field.optional ? null : 'Wajib diisi';
+                      }
+                      final amount = parseRupiah(value);
                       if (field.money &&
                           (amount == null ||
                               amount <= 0 ||
                               amount > 1000000000)) {
-                        return 'Masukkan rupiah tanpa tanda baca';
+                        return 'Masukkan 1 sampai 1.000.000.000 rupiah';
                       }
                       return null;
                     },
                     onSaved: (raw) => values[field.key] = field.money
-                        ? int.parse(raw!.trim())
+                        ? parseRupiah(raw!)!
                         : raw!.trim(),
                   ),
                 },

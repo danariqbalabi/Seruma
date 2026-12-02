@@ -107,6 +107,7 @@ void main() {
     final w = await start(tester, family: true);
     await tester.tap(find.byType(NavigationDestination).at(1));
     await tester.pumpAndSettle();
+    await tap(tester, 'Tambah tugas');
     await tap(tester, 'Tempel chat jadi jadwal');
     await tap(tester, 'Coba contoh demo');
     expect(w.records('task'), hasLength(3));

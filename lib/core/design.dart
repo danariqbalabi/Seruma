@@ -319,7 +319,28 @@ class Welcome extends StatelessWidget {
                       if (start != null || demo != null) ...[
                         const Spacer(),
                         const SizedBox(height: 32),
+                        if (demo != null)
+                          FilledButton.icon(
+                            onPressed: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => _DemoPicker(onSelect: demo!),
+                              ),
+                            ),
+                            style: FilledButton.styleFrom(
+                              foregroundColor: const Color(0xff14392f),
+                              backgroundColor: const Color(0xffb5f3db),
+                              minimumSize: const Size(0, 58),
+                              shape: const StadiumBorder(),
+                            ),
+                            icon: const HandoffIcon(
+                              'play',
+                              size: 18,
+                              color: Color(0xff14392f),
+                            ),
+                            label: const Text('Coba Mode Demo'),
+                          ),
                         if (start != null) ...[
+                          if (demo != null) const SizedBox(height: 16),
                           _RoleTile(
                             icon: 'home',
                             title: 'Saya Keluarga',
@@ -337,28 +358,7 @@ class Welcome extends StatelessWidget {
                             fill: mint,
                             onTap: () => start!(false),
                           ),
-                          const SizedBox(height: 20),
                         ],
-                        if (demo != null)
-                          OutlinedButton.icon(
-                            onPressed: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => _DemoPicker(onSelect: demo!),
-                              ),
-                            ),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: Colors.white,
-                              minimumSize: const Size(0, 54),
-                              side: const BorderSide(color: Color(0xaaffffff)),
-                              shape: const StadiumBorder(),
-                            ),
-                            icon: const HandoffIcon(
-                              'play',
-                              size: 18,
-                              color: Colors.white,
-                            ),
-                            label: const Text('Coba Mode Demo'),
-                          ),
                         if (start != null) ...[
                           const SizedBox(height: 12),
                           TextButton(

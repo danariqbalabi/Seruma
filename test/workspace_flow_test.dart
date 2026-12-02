@@ -5,6 +5,60 @@ import 'package:seruma/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  testWidgets(
+    'panduan demo menuntun ke tugas dan kasbon bisa tanpa keterangan',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      SharedPreferences.setMockInitialValues({});
+      final workspace = Workspace(null, await SharedPreferences.getInstance());
+      workspace.startDemo(true);
+      await tester.pumpWidget(Seruma(workspace: workspace));
+
+      Future<void> tap(String label) async {
+        final target = find.text(label).first;
+        await tester.ensureVisible(target);
+        await tester.pumpAndSettle();
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+
+      await tap('Ikuti panduan demo');
+      expect(find.textContaining('Ketuk tab Tugas'), findsOneWidget);
+      await tester.tap(find.byType(NavigationDestination).at(1));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Ketuk Tambah tugas'), findsOneWidget);
+      await tap('Tambah tugas');
+      await tap('Isi sendiri');
+      expect(find.byType(ChoiceChip), findsNWidgets(6));
+      expect(find.byIcon(Icons.wb_sunny_outlined), findsWidgets);
+      expect(find.byIcon(Icons.nights_stay_outlined), findsWidgets);
+      await tap('Batal');
+      expect(find.textContaining('Ketuk tab Upah'), findsOneWidget);
+      await tester.tap(find.byType(NavigationDestination).at(3));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Ketuk Baca bukti transfer'), findsOneWidget);
+      await tap('Lewati');
+      await tap('Catat kasbon');
+      final amount = find.byType(TextFormField).first;
+      await tester.enterText(amount, '1000000');
+      final editor = find.descendant(
+        of: amount,
+        matching: find.byType(EditableText),
+      );
+      expect(tester.widget<EditableText>(editor).controller.text, '1.000.000');
+      await tap('Simpan');
+      final saved = workspace.records('advance').single['data'];
+      expect(saved['amount'], 1000000);
+      expect(saved['note'], isEmpty);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      workspace.dispose();
+    },
+  );
+
   testWidgets('status tugas berubah saat demo berpindah peran', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final workspace = Workspace(null, await SharedPreferences.getInstance());
@@ -23,7 +77,10 @@ void main() {
       workspace.records('task').where((row) => row['status'] == 'done'),
       hasLength(1),
     );
-    await tester.tap(find.byTooltip('Menu demo'));
+    final menu = find.byTooltip('Menu demo');
+    await tester.ensureVisible(menu);
+    await tester.pumpAndSettle();
+    await tester.tap(menu);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Lihat sebagai keluarga'));
     await tester.pumpAndSettle();
