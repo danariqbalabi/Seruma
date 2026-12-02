@@ -18,7 +18,7 @@ class _TutorialPreviewState extends State<TutorialPreview> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _visible = TickerMode.of(context);
+    _visible = TickerMode.valuesOf(context).enabled;
     final video = _video;
     if (!_visible && video != null && video.value.isPlaying) {
       unawaited(video.pause().catchError((Object _) {}));
