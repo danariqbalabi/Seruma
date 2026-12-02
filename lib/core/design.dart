@@ -217,15 +217,9 @@ class HandoffIcon extends StatelessWidget {
 }
 
 class HandoffGradient extends StatelessWidget {
-  const HandoffGradient({
-    super.key,
-    required this.child,
-    this.radius = 28,
-    this.welcome = false,
-  });
+  const HandoffGradient({super.key, required this.child, this.radius = 28});
   final Widget child;
   final double radius;
-  final bool welcome;
 
   @override
   Widget build(BuildContext context) => ClipRRect(
@@ -239,73 +233,9 @@ class HandoffGradient extends StatelessWidget {
           stops: [0, .62, 1],
         ),
       ),
-      child: Stack(
-        children: [
-          const Positioned.fill(
-            child: IgnorePointer(child: CustomPaint(painter: RoofTexture())),
-          ),
-          Positioned(
-            right: welcome ? -160 : -120,
-            top: welcome ? -80 : 150,
-            child: ClipOval(
-              child: SizedBox(
-                width: welcome ? 420 : 360,
-                height: welcome ? 340 : 260,
-                child: const ColoredBox(color: Color(0x403189a5)),
-              ),
-            ),
-          ),
-          Positioned(
-            left: welcome ? -180 : -140,
-            top: welcome ? 360 : -120,
-            child: ClipOval(
-              child: SizedBox(
-                width: welcome ? 420 : 320,
-                height: welcome ? 320 : 260,
-                child: const ColoredBox(color: inkFaint),
-              ),
-            ),
-          ),
-          child,
-        ],
-      ),
+      child: child,
     ),
   );
-}
-
-/// Repeats Uma's roofline with a sparse print texture behind the content.
-class RoofTexture extends CustomPainter {
-  const RoofTexture();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final roof = Paint()
-      ..color = const Color(0x23ffffff)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-    final anchor = Offset(size.width * .84, size.height * .33);
-    for (var index = 1; index <= 7; index++) {
-      final span = 23.0 * index;
-      canvas.drawPath(
-        Path()
-          ..moveTo(anchor.dx - span, size.height)
-          ..lineTo(anchor.dx - span, anchor.dy + span * .4)
-          ..lineTo(anchor.dx, anchor.dy - span * .34)
-          ..lineTo(anchor.dx + span, anchor.dy + span * .4)
-          ..lineTo(anchor.dx + span, size.height),
-        roof,
-      );
-    }
-    final dot = Paint()..color = const Color(0x1bffffff);
-    for (var y = 5.0; y < size.height; y += 9) {
-      for (var x = 5.0; x < size.width; x += 9) {
-        canvas.drawCircle(Offset(x, y), .65, dot);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(RoofTexture oldDelegate) => false;
 }
 
 class Welcome extends StatelessWidget {
@@ -317,7 +247,6 @@ class Welcome extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     body: HandoffGradient(
       radius: 0,
-      welcome: true,
       child: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) => SingleChildScrollView(
@@ -475,92 +404,75 @@ class _DemoCardState extends State<_DemoCard> {
                 },
                 focusColor: inkFocus,
                 hoverColor: inkFaint,
-                child: Stack(
-                  children: [
-                    for (final inset in [0.0, 14.0])
-                      Positioned(
-                        right: inset - 37,
-                        top: inset - 43,
-                        child: Container(
-                          width: 150 - 2 * inset,
-                          height: 150 - 2 * inset,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(color: const Color(0x70ffffff)),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 15,
+                    vertical: 17,
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 52,
+                        height: 52,
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [umaBlue, ink],
+                          ),
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: const [
+                            BoxShadow(color: ink, offset: Offset(0, 3)),
+                          ],
+                        ),
+                        child: const Icon(
+                          Icons.play_arrow_rounded,
+                          color: Colors.white,
+                          size: 29,
+                        ),
+                      ),
+                      const SizedBox(width: 13),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Coba Mode Demo',
+                              style: TextStyle(
+                                color: ink,
+                                fontSize: 19,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            SizedBox(height: 3),
+                            Text(
+                              'Jelajahi Seruma tanpa akun',
+                              style: TextStyle(
+                                color: muted,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: creamGlass,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Padding(
+                          padding: EdgeInsets.all(9),
+                          child: Icon(
+                            Icons.arrow_forward_rounded,
+                            color: ink,
+                            size: 19,
                           ),
                         ),
                       ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 15,
-                        vertical: 17,
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 52,
-                            height: 52,
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [umaBlue, ink],
-                              ),
-                              borderRadius: BorderRadius.circular(16),
-                              boxShadow: const [
-                                BoxShadow(color: ink, offset: Offset(0, 3)),
-                              ],
-                            ),
-                            child: const Icon(
-                              Icons.play_arrow_rounded,
-                              color: Colors.white,
-                              size: 29,
-                            ),
-                          ),
-                          const SizedBox(width: 13),
-                          const Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Coba Mode Demo',
-                                  style: TextStyle(
-                                    color: ink,
-                                    fontSize: 19,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                                SizedBox(height: 3),
-                                Text(
-                                  'Jelajahi Seruma tanpa akun',
-                                  style: TextStyle(
-                                    color: muted,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          const DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: creamGlass,
-                              shape: BoxShape.circle,
-                            ),
-                            child: Padding(
-                              padding: EdgeInsets.all(9),
-                              child: Icon(
-                                Icons.arrow_forward_rounded,
-                                color: ink,
-                                size: 19,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

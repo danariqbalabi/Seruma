@@ -446,46 +446,39 @@ class _UmaPageState extends State<UmaPage> with WidgetsBindingObserver {
             colors: [start, end],
           ),
         ),
-        child: Stack(
-          children: [
-            const Positioned.fill(
-              child: IgnorePointer(child: CustomPaint(painter: RoofTexture())),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 16, 10, 18),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 6,
-                      children: [
-                        Icon(icon, color: highlight, size: 21),
-                        Text(
-                          heading,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 23,
-                            height: 1.12,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        Text(
-                          description,
-                          style: const TextStyle(
-                            color: blueWash,
-                            fontSize: 13,
-                            height: 1.4,
-                          ),
-                        ),
-                      ],
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 16, 10, 18),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 6,
+                  children: [
+                    Icon(icon, color: highlight, size: 21),
+                    Text(
+                      heading,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 23,
+                        height: 1.12,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
-                  ),
-                  UmaMascot(size: 78, expression: expression),
-                ],
+                    Text(
+                      description,
+                      style: const TextStyle(
+                        color: blueWash,
+                        fontSize: 13,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+              UmaMascot(size: 78, expression: expression),
+            ],
+          ),
         ),
       ),
     );
