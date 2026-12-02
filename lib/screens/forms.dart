@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../core/design.dart';
 import '../core/rupiah.dart';
 import '../core/workspace.dart';
 import 'proofs.dart';
@@ -281,7 +282,7 @@ class _FormState extends State<_Form> {
               ),
             if (scheduleNudges.isNotEmpty)
               Card(
-                color: const Color(0xffffecb5),
+                color: yellowTint,
                 child: Padding(
                   padding: const EdgeInsets.all(12),
                   child: Semantics(

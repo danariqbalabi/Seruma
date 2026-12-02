@@ -11,6 +11,15 @@ void main() {
     final workspace = Workspace(null, await SharedPreferences.getInstance());
     await tester.pumpWidget(Seruma(workspace: workspace));
     expect(find.text('Seruma'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Image &&
+            widget.image is AssetImage &&
+            (widget.image as AssetImage).assetName == 'assets/uma/waving.png',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Jelajahi Seruma tanpa akun'), findsOneWidget);
     expect(find.text('Saya Keluarga'), findsOneWidget);
     expect(find.text('Saya Pekerja'), findsOneWidget);

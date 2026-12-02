@@ -40,7 +40,7 @@ class ProfileHeader extends StatelessWidget {
               borderRadius: BorderRadius.circular(22),
               boxShadow: const [
                 BoxShadow(
-                  color: Color(0x2e082846),
+                  color: inkShadow,
                   blurRadius: 30,
                   offset: Offset(0, 12),
                 ),
@@ -59,7 +59,7 @@ class ProfileHeader extends StatelessWidget {
                       borderRadius: BorderRadius.circular(24),
                       border: Border.all(color: Colors.white, width: 3),
                       boxShadow: const [
-                        BoxShadow(color: Color(0xffb5d4f4), spreadRadius: 2),
+                        BoxShadow(color: outline, spreadRadius: 2),
                       ],
                     ),
                     child: Text(
@@ -134,8 +134,8 @@ class _ProfileStat extends StatelessWidget {
     children: [
       CircleAvatar(
         radius: 18,
-        backgroundColor: blue ? blueWash : mint,
-        child: HandoffIcon(icon, size: 18, color: blue ? brand : teal),
+        backgroundColor: blue ? blueWash : seaMist,
+        child: HandoffIcon(icon, size: 18, color: blue ? brand : brand),
       ),
       Text(
         value,
@@ -188,7 +188,7 @@ class ProfileRow extends StatelessWidget {
               height: 42,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: teal,
+                color: brand,
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Text(
@@ -232,7 +232,7 @@ class ProfileRow extends StatelessWidget {
                 ),
               ),
             ),
-          const HandoffIcon('chevr', size: 20, color: Color(0xff8193a6)),
+          const HandoffIcon('chevr', size: 20, color: muted),
         ],
       ),
     ),

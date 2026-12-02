@@ -24,7 +24,7 @@ class UmaAction extends StatelessWidget {
     style: OutlinedButton.styleFrom(
       backgroundColor: blueWash,
       foregroundColor: brand,
-      side: const BorderSide(color: Color(0xffc9def2)),
+      side: const BorderSide(color: line),
     ),
     icon: Icon(icon, size: 18),
     label: Text(label),
@@ -115,31 +115,25 @@ class _UmaPageState extends State<UmaPage> with WidgetsBindingObserver {
     UmaKind.agreement => 'Lihat perubahan',
   };
   (Color, Color, Color, IconData) get palette => switch (kind) {
-    UmaKind.leave => (
-      const Color(0xff183b69),
-      const Color(0xff286b91),
-      const Color(0xffb4e9ff),
-      Icons.mic_none_rounded,
-    ),
-    UmaKind.receipt => (
-      const Color(0xff143d46),
-      const Color(0xff207768),
-      const Color(0xffb6f0d8),
-      Icons.receipt_long_outlined,
-    ),
-    UmaKind.tasks => (
-      const Color(0xff313561),
-      const Color(0xff65538d),
-      const Color(0xffebddff),
-      Icons.calendar_view_week_outlined,
-    ),
-    UmaKind.agreement => (
-      const Color(0xff263648),
-      const Color(0xff685047),
-      const Color(0xffffdfb7),
-      Icons.compare_arrows_rounded,
-    ),
+    UmaKind.leave => (ink, brand, blueWash, Icons.mic_none_rounded),
+    UmaKind.receipt => (ink, brand, seaMist, Icons.receipt_long_outlined),
+    UmaKind.tasks => (brand, ink, sunshine, Icons.calendar_view_week_outlined),
+    UmaKind.agreement => (ink, brand, cream, Icons.compare_arrows_rounded),
   };
+
+  UmaExpression get expression {
+    if (recording) return UmaExpression.listen;
+    if (busy) return UmaExpression.thinking;
+    if (error != null) return UmaExpression.retry;
+    if (review || explained) return UmaExpression.success;
+    if (!w.demo && w.cached) return UmaExpression.worried;
+    return switch (kind) {
+      UmaKind.leave => UmaExpression.listen,
+      UmaKind.receipt => UmaExpression.scan,
+      UmaKind.tasks => UmaExpression.schedule,
+      UmaKind.agreement => UmaExpression.explain,
+    };
+  }
 
   @override
   void initState() {
@@ -418,15 +412,11 @@ class _UmaPageState extends State<UmaPage> with WidgetsBindingObserver {
   Widget box(List<Widget> children, {Color? color}) => Container(
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: color ?? Colors.white,
+      color: color ?? paper,
       borderRadius: BorderRadius.circular(20),
-      border: Border.all(color: const Color(0xffdbe6ef)),
+      border: Border.all(color: line),
       boxShadow: const [
-        BoxShadow(
-          color: Color(0x0b263e56),
-          offset: Offset(0, 4),
-          blurRadius: 12,
-        ),
+        BoxShadow(color: inkFaint, offset: Offset(0, 4), blurRadius: 12),
       ],
     ),
     child: Column(
@@ -481,7 +471,7 @@ class _UmaPageState extends State<UmaPage> with WidgetsBindingObserver {
                         Text(
                           description,
                           style: const TextStyle(
-                            color: Color(0xfff5f8fc),
+                            color: blueWash,
                             fontSize: 13,
                             height: 1.4,
                           ),
@@ -489,7 +479,7 @@ class _UmaPageState extends State<UmaPage> with WidgetsBindingObserver {
                       ],
                     ),
                   ),
-                  const UmaMascot(size: 64),
+                  UmaMascot(size: 78, expression: expression),
                 ],
               ),
             ),
@@ -547,7 +537,7 @@ class _UmaPageState extends State<UmaPage> with WidgetsBindingObserver {
           if (audio != null)
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.graphic_eq_rounded, color: teal),
+              leading: const Icon(Icons.graphic_eq_rounded, color: brand),
               title: Text(
                 'Rekaman siap · ${recordedDuration?.inSeconds ?? 0} detik',
               ),
@@ -585,7 +575,7 @@ class _UmaPageState extends State<UmaPage> with WidgetsBindingObserver {
       ],
       if (kind == UmaKind.receipt && w.demo)
         const ListTile(
-          leading: Icon(Icons.receipt_long_outlined, color: teal),
+          leading: Icon(Icons.receipt_long_outlined, color: brand),
           title: Text('Contoh bukti transfer'),
           subtitle: Text('Rp1.700.000 · Rp1.750.000'),
         ),
@@ -1029,9 +1019,9 @@ class _UmaPageState extends State<UmaPage> with WidgetsBindingObserver {
         ],
       ],
       color: switch (task.slot) {
-        'Pagi' => const Color(0xfff1faf5),
-        'Siang' => const Color(0xfffff8e9),
-        'Sore' => const Color(0xfff5f1fc),
+        'Pagi' => seaMist,
+        'Siang' => cream,
+        'Sore' => blueWash,
         _ => Colors.white,
       },
     ),
@@ -1092,7 +1082,7 @@ class _UmaPageState extends State<UmaPage> with WidgetsBindingObserver {
                   ? '${change.label} · ${change.after}'
                   : '${change.label} berubah dari ${change.before} menjadi ${change.after}.',
             ),
-        ], color: mint),
+        ], color: seaMist),
       for (final change in changes)
         box([
           Text(
@@ -1156,9 +1146,9 @@ class _UmaPageState extends State<UmaPage> with WidgetsBindingObserver {
           ];
 
     return Scaffold(
-      backgroundColor: const Color(0xfff3f7fb),
+      backgroundColor: canvas,
       appBar: AppBar(
-        backgroundColor: const Color(0xfff3f7fb),
+        backgroundColor: canvas,
         title: Text(
           title,
           style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
@@ -1176,7 +1166,7 @@ class _UmaPageState extends State<UmaPage> with WidgetsBindingObserver {
                   liveRegion: true,
                   child: box([
                     Text(error!, style: const TextStyle(color: ink)),
-                  ], color: const Color(0xffffefe6)),
+                  ], color: coralTint),
                 ),
               ),
             for (final item in content)
@@ -1244,28 +1234,28 @@ class _CropPreview extends StatelessWidget {
                     bottom: 0,
                     left: 0,
                     width: left,
-                    child: const ColoredBox(color: Colors.black54),
+                    child: const ColoredBox(color: inkScrim),
                   ),
                   Positioned(
                     top: 0,
                     bottom: 0,
                     right: 0,
                     width: right,
-                    child: const ColoredBox(color: Colors.black54),
+                    child: const ColoredBox(color: inkScrim),
                   ),
                   Positioned(
                     top: 0,
                     left: left,
                     right: right,
                     height: top,
-                    child: const ColoredBox(color: Colors.black54),
+                    child: const ColoredBox(color: inkScrim),
                   ),
                   Positioned(
                     bottom: 0,
                     left: left,
                     right: right,
                     height: bottom,
-                    child: const ColoredBox(color: Colors.black54),
+                    child: const ColoredBox(color: inkScrim),
                   ),
                   Positioned.fill(
                     left: left,
@@ -1274,7 +1264,7 @@ class _CropPreview extends StatelessWidget {
                     bottom: bottom,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        border: Border.all(color: teal, width: 2),
+                        border: Border.all(color: brand, width: 2),
                       ),
                     ),
                   ),

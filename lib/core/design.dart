@@ -1,30 +1,74 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
-const ink = Color(0xff1e3a55);
-const cream = Color(0xffffffff);
-const coral = Color(0xffb42318);
-const brand = Color(0xff1f6fb8);
-const muted = Color(0xff5a6e82);
-const line = Color(0xffe6eef6);
-const blueWash = Color(0xffe6f1fb);
-const teal = Color(0xff138074);
-const mint = Color(0xffe1f5ee);
+const umaBlue = Color(0xff2879ab);
+const oceanTeal = Color(0xff3189a5);
+const brand = Color(0xff20577e);
+const cream = Color(0xfffff4dc);
+const ink = Color(0xff17364c);
+const sunshine = Color(0xffffca38);
+const warmCoral = Color(0xffe87851);
+const blueWash = Color(0xffe1f0f8);
+
+// Blends of the official colors for readable text, surfaces and state layers.
+const paper = Color(0xfffffbf4);
+const canvas = Color(0xfffff9eb);
+const line = Color(0xffc6dbe7);
+const muted = Color(0xff1c4868);
+const seaMist = Color(0xffc8e2ec);
+const yellowTint = Color(0xffffe7ab);
+const coralTint = Color(0xfffad7bc);
+const coral = Color(0xff71524e);
+const outline = Color(0xff8eaec4);
+const buttonLight = Color(0xffffe08d);
+const inkShadow = Color(0x3217364c);
+const inkDepth = Color(0x6617364c);
+const inkFaint = Color(0x1617364c);
+const inkFocus = Color(0x3317364c);
+const inkScrim = Color(0x8a17364c);
+const creamGlass = Color(0x99fff4dc);
 
 ThemeData serumaTheme() {
   final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
   final base = ThemeData(
     fontFamily: 'Plus Jakarta Sans',
-    colorScheme: ColorScheme.fromSeed(seedColor: brand, surface: Colors.white)
-        .copyWith(
-          primary: brand,
-          secondary: const Color(0xff138074),
-          onSurface: ink,
-          error: coral,
-        ),
-    scaffoldBackgroundColor: cream,
+    colorScheme: const ColorScheme.light(
+      primary: brand,
+      onPrimary: Colors.white,
+      primaryContainer: blueWash,
+      onPrimaryContainer: ink,
+      secondary: ink,
+      onSecondary: Colors.white,
+      secondaryContainer: seaMist,
+      onSecondaryContainer: ink,
+      tertiary: brand,
+      tertiaryContainer: yellowTint,
+      onTertiaryContainer: ink,
+      error: coral,
+      errorContainer: coralTint,
+      onErrorContainer: ink,
+      surface: paper,
+      onSurface: ink,
+      onSurfaceVariant: muted,
+      surfaceTint: umaBlue,
+      surfaceDim: cream,
+      surfaceBright: paper,
+      surfaceContainerLowest: Colors.white,
+      surfaceContainerLow: canvas,
+      surfaceContainer: cream,
+      surfaceContainerHigh: blueWash,
+      surfaceContainerHighest: seaMist,
+      inverseSurface: ink,
+      onInverseSurface: cream,
+      inversePrimary: blueWash,
+      outline: muted,
+      outlineVariant: line,
+      scrim: ink,
+      shadow: ink,
+    ),
+    scaffoldBackgroundColor: canvas,
     appBarTheme: const AppBarTheme(
-      backgroundColor: cream,
+      backgroundColor: canvas,
       foregroundColor: ink,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
@@ -32,7 +76,7 @@ ThemeData serumaTheme() {
     dividerColor: line,
     navigationBarTheme: NavigationBarThemeData(
       height: 72,
-      backgroundColor: Colors.white,
+      backgroundColor: paper,
       surfaceTintColor: Colors.transparent,
       indicatorColor: blueWash,
       labelTextStyle: WidgetStateProperty.resolveWith(
@@ -42,6 +86,10 @@ ThemeData serumaTheme() {
           fontWeight: FontWeight.w700,
         ),
       ),
+    ),
+    snackBarTheme: const SnackBarThemeData(
+      backgroundColor: ink,
+      contentTextStyle: TextStyle(color: cream, fontWeight: FontWeight.w600),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
@@ -58,7 +106,7 @@ ThemeData serumaTheme() {
       style: OutlinedButton.styleFrom(
         minimumSize: const Size(0, 52),
         shape: shape,
-        side: const BorderSide(color: Color(0xffb5d4f4)),
+        side: const BorderSide(color: outline),
         textStyle: const TextStyle(
           fontFamily: 'Plus Jakarta Sans',
           fontSize: 14,
@@ -68,14 +116,14 @@ ThemeData serumaTheme() {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: const Color(0xfff7fafd),
+      fillColor: Colors.white,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: line),
       ),
     ),
     cardTheme: CardThemeData(
-      color: Colors.white,
+      color: paper,
       elevation: 0,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
@@ -83,9 +131,27 @@ ThemeData serumaTheme() {
         side: const BorderSide(color: line),
       ),
     ),
+    dialogTheme: const DialogThemeData(
+      backgroundColor: paper,
+      surfaceTintColor: Colors.transparent,
+    ),
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: paper,
+      surfaceTintColor: Colors.transparent,
+      modalBarrierColor: inkScrim,
+    ),
   );
+  final typography = base.textTheme.apply(bodyColor: ink, displayColor: ink);
   return base.copyWith(
-    textTheme: base.textTheme.apply(bodyColor: ink, displayColor: ink),
+    textTheme: typography.copyWith(
+      headlineSmall: typography.headlineSmall?.copyWith(
+        fontWeight: FontWeight.w800,
+      ),
+      titleLarge: typography.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+      titleMedium: typography.titleMedium?.copyWith(
+        fontWeight: FontWeight.w700,
+      ),
+    ),
   );
 }
 
@@ -102,7 +168,7 @@ class MobilePreview extends StatelessWidget {
         (constraints.maxHeight - 32).clamp(0.0, 844.0),
       );
       return ColoredBox(
-        color: const Color(0xffe7edf3),
+        color: blueWash,
         child: Center(
           child: Container(
             width: viewport.width,
@@ -111,7 +177,7 @@ class MobilePreview extends StatelessWidget {
               borderRadius: BorderRadius.circular(26),
               boxShadow: const [
                 BoxShadow(
-                  color: Color(0x261e3a55),
+                  color: inkShadow,
                   blurRadius: 36,
                   offset: Offset(0, 12),
                 ),
@@ -169,8 +235,8 @@ class HandoffGradient extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment(-.268, -1),
           end: Alignment(.268, 1),
-          colors: [Color(0xff1f6fb8), Color(0xff1a7499), Color(0xff157a7a)],
-          stops: [0, .55, 1],
+          colors: [ink, brand, umaBlue],
+          stops: [0, .62, 1],
         ),
       ),
       child: Stack(
@@ -185,7 +251,7 @@ class HandoffGradient extends StatelessWidget {
               child: SizedBox(
                 width: welcome ? 420 : 360,
                 height: welcome ? 340 : 260,
-                child: const ColoredBox(color: Color(0x0fffffff)),
+                child: const ColoredBox(color: Color(0x403189a5)),
               ),
             ),
           ),
@@ -196,7 +262,7 @@ class HandoffGradient extends StatelessWidget {
               child: SizedBox(
                 width: welcome ? 420 : 320,
                 height: welcome ? 320 : 260,
-                child: const ColoredBox(color: Color(0x1a001e3c)),
+                child: const ColoredBox(color: inkFaint),
               ),
             ),
           ),
@@ -270,37 +336,15 @@ class Welcome extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Center(
-                        child: Container(
-                          width: 72,
-                          height: 72,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(24),
-                            boxShadow: const [
-                              BoxShadow(
-                                color: Color(0x40082846),
-                                blurRadius: 32,
-                                offset: Offset(0, 14),
-                              ),
-                            ],
-                          ),
-                          alignment: Alignment.center,
-                          child: const HandoffIcon(
-                            'home',
-                            size: 38,
-                            color: brand,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
+                      const Center(child: UmaMascot(size: 136)),
+                      const SizedBox(height: 8),
                       const Text(
                         'Seruma',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: Colors.white,
-                          fontSize: 26,
-                          fontWeight: FontWeight.w600,
+                          fontSize: 34,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -308,7 +352,7 @@ class Welcome extends StatelessWidget {
                         'Hubungan kerja yang jelas untuk keluarga dan pekerja',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          color: Color(0xfff0f6fd),
+                          color: blueWash,
                           fontSize: 15,
                           height: 1.5,
                         ),
@@ -338,8 +382,8 @@ class Welcome extends StatelessWidget {
                             icon: 'user',
                             title: 'Saya Pekerja',
                             subtitle: 'PRT / ART',
-                            color: teal,
-                            fill: mint,
+                            color: brand,
+                            fill: seaMist,
                             onTap: () => start!(false),
                           ),
                         ],
@@ -393,14 +437,10 @@ class _DemoCardState extends State<_DemoCard> {
     const depth = 7.0;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: const Color(0xff25766b),
+        color: brand,
         borderRadius: radius,
         boxShadow: const [
-          BoxShadow(
-            color: Color(0x6610344f),
-            blurRadius: 18,
-            offset: Offset(0, 10),
-          ),
+          BoxShadow(color: inkDepth, blurRadius: 18, offset: Offset(0, 10)),
         ],
       ),
       child: AnimatedPadding(
@@ -419,14 +459,10 @@ class _DemoCardState extends State<_DemoCard> {
               gradient: const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [
-                  Color(0xffe4fff1),
-                  Color(0xffa3e9cf),
-                  Color(0xff73d6bd),
-                ],
+                colors: [cream, buttonLight, sunshine],
               ),
               borderRadius: radius,
-              border: Border.all(color: const Color(0xffc3f8e2)),
+              border: Border.all(color: cream),
             ),
             child: Semantics(
               button: true,
@@ -437,8 +473,8 @@ class _DemoCardState extends State<_DemoCard> {
                     setState(() => _pressed = pressed);
                   }
                 },
-                focusColor: const Color(0x33134642),
-                hoverColor: const Color(0x16134642),
+                focusColor: inkFocus,
+                hoverColor: inkFaint,
                 child: Stack(
                   children: [
                     for (final inset in [0.0, 14.0])
@@ -468,14 +504,11 @@ class _DemoCardState extends State<_DemoCard> {
                               gradient: const LinearGradient(
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
-                                colors: [Color(0xff267b70), Color(0xff0b4f50)],
+                                colors: [umaBlue, ink],
                               ),
                               borderRadius: BorderRadius.circular(16),
                               boxShadow: const [
-                                BoxShadow(
-                                  color: Color(0xff0b4f50),
-                                  offset: Offset(0, 3),
-                                ),
+                                BoxShadow(color: ink, offset: Offset(0, 3)),
                               ],
                             ),
                             child: const Icon(
@@ -492,7 +525,7 @@ class _DemoCardState extends State<_DemoCard> {
                                 Text(
                                   'Coba Mode Demo',
                                   style: TextStyle(
-                                    color: Color(0xff123c38),
+                                    color: ink,
                                     fontSize: 19,
                                     fontWeight: FontWeight.w800,
                                   ),
@@ -501,7 +534,7 @@ class _DemoCardState extends State<_DemoCard> {
                                 Text(
                                   'Jelajahi Seruma tanpa akun',
                                   style: TextStyle(
-                                    color: Color(0xff24524c),
+                                    color: muted,
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -512,14 +545,14 @@ class _DemoCardState extends State<_DemoCard> {
                           const SizedBox(width: 8),
                           const DecoratedBox(
                             decoration: BoxDecoration(
-                              color: Color(0x99effff6),
+                              color: creamGlass,
                               shape: BoxShape.circle,
                             ),
                             child: Padding(
                               padding: EdgeInsets.all(9),
                               child: Icon(
                                 Icons.arrow_forward_rounded,
-                                color: Color(0xff174743),
+                                color: ink,
                                 size: 19,
                               ),
                             ),
@@ -597,15 +630,15 @@ class _DemoPicker extends StatelessWidget {
                   icon: 'user',
                   title: 'Masuk sebagai Pekerja',
                   subtitle: 'Sari',
-                  color: teal,
-                  fill: mint,
+                  color: brand,
+                  fill: seaMist,
                   border: true,
                   onTap: () {
                     Navigator.pop(context);
                     onSelect(false);
                   },
                 ),
-                const UmaMascot(size: 92),
+                const UmaMascot(size: 92, expression: UmaExpression.happy),
               ],
             ),
           ),
@@ -635,7 +668,7 @@ class _RoleTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: Colors.white,
+    color: paper,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(22),
       side: border ? const BorderSide(color: line) : BorderSide.none,
@@ -676,7 +709,7 @@ class _RoleTile extends StatelessWidget {
                 ],
               ),
             ),
-            const HandoffIcon('chevr', color: Color(0xff8193a6), size: 22),
+            const HandoffIcon('chevr', color: muted, size: 22),
           ],
         ),
       ),
@@ -684,9 +717,33 @@ class _RoleTile extends StatelessWidget {
   );
 }
 
+enum UmaExpression {
+  waving('waving'),
+  happy('happy'),
+  needInput('need-input'),
+  thinking('thinking'),
+  listen('listen'),
+  explain('explain'),
+  schedule('schedule'),
+  scan('scan'),
+  love('love'),
+  success('success'),
+  worried('worried'),
+  tired('tired'),
+  retry('retry');
+
+  const UmaExpression(this.file);
+  final String file;
+}
+
 class UmaMascot extends StatefulWidget {
-  const UmaMascot({super.key, required this.size});
+  const UmaMascot({
+    super.key,
+    required this.size,
+    this.expression = UmaExpression.waving,
+  });
   final double size;
+  final UmaExpression expression;
   @override
   State<UmaMascot> createState() => _UmaMascotState();
 }
@@ -717,7 +774,7 @@ class _UmaMascotState extends State<UmaMascot>
         icon: AnimatedBuilder(
           animation: motion,
           child: Image.asset(
-            'assets/uma-transparan.png',
+            'assets/uma/${(greeted ? UmaExpression.love : widget.expression).file}.png',
             width: widget.size,
             height: widget.size,
             excludeFromSemantics: true,
@@ -740,7 +797,7 @@ class _UmaMascotState extends State<UmaMascot>
           liveRegion: true,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: cream,
               borderRadius: BorderRadius.circular(12),
             ),
             child: const Padding(

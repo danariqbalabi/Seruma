@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/design.dart';
 import '../core/rupiah.dart';
 
 int serviceMonths(DateTime start, DateTime end) {
@@ -37,6 +38,7 @@ class _RightsEstimateState extends State<RightsEstimate> {
   }
 
   Widget estimateCard({
+    required IconData icon,
     required String title,
     required String result,
     required List<Widget> controls,
@@ -55,7 +57,19 @@ class _RightsEstimateState extends State<RightsEstimate> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(title, style: theme.textTheme.titleMedium),
+                Row(
+                  children: [
+                    CircleAvatar(
+                      backgroundColor: blueWash,
+                      foregroundColor: brand,
+                      child: Icon(icon, size: 20),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(title, style: theme.textTheme.titleMedium),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 4),
                 Text(
                   result,
@@ -121,6 +135,7 @@ class _RightsEstimateState extends State<RightsEstimate> {
         padding: const EdgeInsets.all(20),
         children: [
           estimateCard(
+            icon: Icons.payments_outlined,
             title: 'THR keagamaan',
             result: money.format(proportionalThr(widget.wage, months)),
             controls: [
@@ -152,6 +167,7 @@ class _RightsEstimateState extends State<RightsEstimate> {
           ),
           const SizedBox(height: 16),
           estimateCard(
+            icon: Icons.health_and_safety_outlined,
             title: 'Estimasi BPJS BPU',
             result: total == null ? '—' : '${money.format(total)} / bulan',
             controls: [

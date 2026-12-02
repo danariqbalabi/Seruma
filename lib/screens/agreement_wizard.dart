@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../core/design.dart';
 import '../core/workspace.dart';
 
 class AgreementWizard extends StatefulWidget {
@@ -278,7 +279,7 @@ class _AgreementWizardState extends State<AgreementWizard> {
           ],
           if (step >= 2 && warnings.isNotEmpty)
             Card(
-              color: const Color(0xffffecb5),
+              color: yellowTint,
               child: Padding(
                 padding: const EdgeInsets.all(14),
                 child: Semantics(

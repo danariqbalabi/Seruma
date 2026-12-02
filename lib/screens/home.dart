@@ -105,9 +105,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       ? Container(
           key: guideTarget,
           decoration: BoxDecoration(
-            color: const Color(0xfffff1ce),
+            color: cream,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xffc07708), width: 2),
+            border: Border.all(color: sunshine, width: 2),
           ),
           padding: const EdgeInsets.all(5),
           child: child,
@@ -127,16 +127,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             'Ketuk tab Upah & Hak untuk melihat pembayaran dari keluarga.',
           ];
     return Material(
-      color: const Color(0xfffff6de),
+      color: yellowTint,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 6, 8),
         child: Row(
           children: [
-            const Icon(
-              Icons.touch_app_outlined,
-              color: Color(0xff8a5100),
-              size: 19,
-            ),
+            const Icon(Icons.touch_app_outlined, color: ink, size: 19),
             const SizedBox(width: 8),
             Expanded(
               child: Semantics(
@@ -290,9 +286,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     final done = rows.where((row) => row['status'] == 'done').length;
     final progress = rows.isEmpty ? 0.0 : done / rows.length;
     final slots = [
-      ('Pagi', 'sunrise', teal, mint),
+      ('Pagi', 'sunrise', brand, seaMist),
       ('Siang', 'sun', brand, blueWash),
-      ('Sore', 'sunset', muted, const Color(0xfff1f3f6)),
+      ('Sore', 'sunset', muted, blueWash),
     ];
     String slotCount(String slot) {
       final items = rows.where((row) => row['data']['slot'] == slot);
@@ -346,7 +342,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Colors.white, Color(0xffedf7fa), Color(0xfff3faff)],
+            colors: [Colors.white, blueWash, seaMist],
             stops: [0, .64, 1],
           ),
         ),
@@ -367,7 +363,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                           CircularProgressIndicator(
                             value: progress,
                             strokeWidth: 6,
-                            color: teal,
+                            color: oceanTeal,
                             backgroundColor: line,
                             semanticsLabel: 'Progres tugas',
                           ),
@@ -377,7 +373,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                               child: Text(
                                 '$done/${rows.length}',
                                 style: const TextStyle(
-                                  color: teal,
+                                  color: brand,
                                   fontSize: 17,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -455,13 +451,13 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                         vertical: 5,
                       ),
                       decoration: BoxDecoration(
-                        color: mint,
+                        color: seaMist,
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
                         summaryBadge,
                         style: const TextStyle(
-                          color: Color(0xff0b5e55),
+                          color: ink,
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                         ),
@@ -541,7 +537,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             height: 60,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: action == null ? blueWash : Colors.white,
+              color: action == null
+                  ? seaMist
+                  : (color == ink ? cream : blueWash),
               borderRadius: BorderRadius.circular(18),
             ),
             child: HandoffIcon(
@@ -568,7 +566,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     alignment: Alignment.centerLeft,
     child: DecoratedBox(
       decoration: BoxDecoration(
-        color: done ? mint : const Color(0xffffefda),
+        color: done ? seaMist : yellowTint,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Padding(
@@ -576,7 +574,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         child: Text(
           text,
           style: TextStyle(
-            color: done ? const Color(0xff20543e) : const Color(0xff754418),
+            color: done ? brand : ink,
             fontSize: 12,
             fontWeight: FontWeight.w700,
           ),
@@ -650,7 +648,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             }),
           ),
           const Text(
-            'Layanan',
+            'Akses cepat',
             style: TextStyle(
               color: Colors.white,
               fontSize: 14,
@@ -671,7 +669,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                 w.ended || w.busy || w.data['paired'] != true
                     ? null
                     : addAdvance,
-                color: teal,
+                color: ink,
               ),
               shortcut(
                 'calculator',
@@ -682,7 +680,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                 'megaphone',
                 'Lapor RT/RW',
                 active == null ? null : () => openNeighborhoodReport(active),
-                color: teal,
+                color: ink,
               ),
             ],
           ),
@@ -784,7 +782,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                       ready
                           ? Icons.check_circle_outline_rounded
                           : Icons.radio_button_unchecked_rounded,
-                      color: ready ? teal : muted,
+                      color: ready ? brand : muted,
                       semanticLabel: ready ? 'Sudah' : 'Belum',
                     ),
                   ),
@@ -881,7 +879,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           height: 44,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: const Color(0xffdce8f4),
+            color: line,
             borderRadius: BorderRadius.circular(10),
           ),
           child: const HandoffIcon('image', size: 20, color: muted),
@@ -1052,7 +1050,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (rows.isEmpty) ...[
-                const UmaMascot(size: 86),
+                const UmaMascot(size: 86, expression: UmaExpression.success),
                 const Text(
                   'Belum ada tugas untuk tanggal ini.',
                   textAlign: TextAlign.center,
@@ -1096,26 +1094,22 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                           ? null
                           : () => w.act('done', {'id': row['id']}),
                       style: IconButton.styleFrom(
-                        foregroundColor: teal,
-                        side: const BorderSide(color: Color(0xffb5d4f4)),
+                        foregroundColor: brand,
+                        side: const BorderSide(color: outline),
                         minimumSize: const Size(56, 56),
                       ),
-                      icon: const HandoffIcon(
-                        'check',
-                        color: Color(0xff8193a6),
-                        size: 26,
-                      ),
+                      icon: const HandoffIcon('check', color: muted, size: 26),
                     ),
                   ),
                 ),
               if (done.isNotEmpty)
                 Card(
-                  color: const Color(0xfff4f7fa),
+                  color: blueWash,
                   margin: const EdgeInsets.only(bottom: 10),
                   child: ExpansionTile(
                     leading: const Icon(
                       Icons.check_circle_outline,
-                      color: teal,
+                      color: brand,
                     ),
                     title: Text(
                       '${done.length} sudah selesai',
@@ -1228,7 +1222,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             padding: const EdgeInsets.symmetric(vertical: 24),
             child: Column(
               children: [
-                const UmaMascot(size: 86),
+                const UmaMascot(size: 86, expression: UmaExpression.schedule),
                 const SizedBox(height: 8),
                 Text(
                   w.family
@@ -1456,7 +1450,11 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                     const SizedBox(width: 8),
                     Expanded(
                       child: panel([
-                        const Icon(Icons.event_outlined, color: teal, size: 20),
+                        const Icon(
+                          Icons.event_outlined,
+                          color: brand,
+                          size: 20,
+                        ),
                         Text(
                           "${terms['rest_days']} hari per minggu",
                           textAlign: TextAlign.center,
@@ -1467,7 +1465,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                           textAlign: TextAlign.center,
                           style: TextStyle(color: muted),
                         ),
-                      ], color: mint),
+                      ], color: seaMist),
                     ),
                   ],
                 ),
@@ -1520,10 +1518,17 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: 10,
     children: [
-      const Text(
-        'Lihat rincian pembayaran dan jawaban kedua pihak.',
-        style: TextStyle(color: muted),
-      ),
+      panel(const [
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: CircleAvatar(
+            backgroundColor: cream,
+            child: HandoffIcon('wallet', color: brand, size: 23),
+          ),
+          title: Text('Pembayaran rumah tangga'),
+          subtitle: Text('Lihat rincian dan konfirmasi kedua pihak.'),
+        ),
+      ], color: blueWash),
       for (final active
           in w
               .records('agreement')
@@ -1666,7 +1671,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       Container(
         padding: const EdgeInsets.fromLTRB(14, 9, 14, 11),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(colors: [blueWash, mint]),
+          gradient: const LinearGradient(colors: [blueWash, seaMist]),
           borderRadius: BorderRadius.circular(15),
         ),
         child: Text(
@@ -1688,7 +1693,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
               label: Text("Gaji ${rupiah.format(details['gross'])}"),
             ),
             Chip(
-              backgroundColor: const Color(0xfffcebeb),
+              backgroundColor: coralTint,
               label: Text(
                 "Kasbon -${rupiah.format(details['deduction'])}",
                 style: const TextStyle(color: coral),
@@ -1729,7 +1734,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           children: [
             FilledButton.icon(
               style: FilledButton.styleFrom(
-                backgroundColor: teal,
+                backgroundColor: brand,
                 shape: const StadiumBorder(),
                 minimumSize: const Size(0, 56),
               ),
@@ -1748,10 +1753,10 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             ),
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xff8a4b08),
+                foregroundColor: ink,
                 shape: const StadiumBorder(),
                 minimumSize: const Size(0, 56),
-                side: const BorderSide(color: Color(0xffba7517)),
+                side: const BorderSide(color: warmCoral),
               ),
               onPressed: w.busy
                   ? null
@@ -2432,15 +2437,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: w.family ? const Color(0xff9cc4ea) : const Color(0xff9fd9c9),
-          width: 2,
-        ),
+        border: Border.all(color: w.family ? outline : seaMist, width: 2),
       ),
       child: Text(
         initial.toUpperCase(),
         style: TextStyle(
-          color: w.family ? brand : teal,
+          color: brand,
           fontSize: 18,
           fontWeight: FontWeight.w700,
         ),
@@ -2602,7 +2604,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                       (!isFamily && guideStep == 1 && i == 1))
                               ? CircleAvatar(
                                   radius: 20,
-                                  backgroundColor: const Color(0xffffdf8a),
+                                  backgroundColor: sunshine,
                                   child: HandoffIcon(
                                     icons[i],
                                     size: 22,
@@ -2611,7 +2613,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                 )
                               : isFamily && i == 2
                               ? const CircleAvatar(
-                                  backgroundColor: teal,
+                                  backgroundColor: brand,
                                   foregroundColor: Colors.white,
                                   child: HandoffIcon(
                                     'doccheck',
