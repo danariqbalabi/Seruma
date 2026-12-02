@@ -51,7 +51,6 @@ dependencies:
   flutter_svg: ^2.3.3
   record: 7.2.0
   audioplayers: 6.8.1
-  video_player: 2.14.1
 
 dev_dependencies:
   flutter_test:
@@ -107,8 +106,6 @@ flutter:
   # see https://flutter.dev/to/font-from-package
   assets:
     - assets/uma-transparan.png
-    - assets/seruma-tutorial.mp4
-    - assets/seruma-tutorial-preview.webp
     - assets/handoff/
     - assets/PlusJakartaSans-OFL.txt
   fonts:

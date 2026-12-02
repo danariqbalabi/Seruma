@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
-import 'tutorial.dart';
-
 const ink = Color(0xff1e3a55);
 const cream = Color(0xffffffff);
 const coral = Color(0xffb42318);
@@ -269,6 +267,7 @@ class Welcome extends StatelessWidget {
                 ),
                 child: IntrinsicHeight(
                   child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Center(
@@ -314,33 +313,18 @@ class Welcome extends StatelessWidget {
                           height: 1.5,
                         ),
                       ),
-                      const SizedBox(height: 16),
-                      const TutorialPreview(),
                       if (start != null || demo != null) ...[
-                        const Spacer(),
-                        const SizedBox(height: 24),
+                        const SizedBox(height: 34),
                         if (demo != null)
-                          FilledButton.icon(
-                            onPressed: () => Navigator.of(context).push(
+                          _DemoCard(
+                            onTap: () => Navigator.of(context).push(
                               MaterialPageRoute<void>(
                                 builder: (_) => _DemoPicker(onSelect: demo!),
                               ),
                             ),
-                            style: FilledButton.styleFrom(
-                              foregroundColor: const Color(0xff14392f),
-                              backgroundColor: const Color(0xffb5f3db),
-                              minimumSize: const Size(0, 58),
-                              shape: const StadiumBorder(),
-                            ),
-                            icon: const HandoffIcon(
-                              'play',
-                              size: 18,
-                              color: Color(0xff14392f),
-                            ),
-                            label: const Text('Coba Mode Demo'),
                           ),
                         if (start != null) ...[
-                          if (demo != null) const SizedBox(height: 16),
+                          if (demo != null) const SizedBox(height: 22),
                           _RoleTile(
                             icon: 'home',
                             title: 'Saya Keluarga',
@@ -387,6 +371,171 @@ class Welcome extends StatelessWidget {
       ),
     ),
   );
+}
+
+class _DemoCard extends StatefulWidget {
+  const _DemoCard({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  State<_DemoCard> createState() => _DemoCardState();
+}
+
+class _DemoCardState extends State<_DemoCard> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(24);
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 120);
+    const depth = 7.0;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: const Color(0xff25766b),
+        borderRadius: radius,
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x6610344f),
+            blurRadius: 18,
+            offset: Offset(0, 10),
+          ),
+        ],
+      ),
+      child: AnimatedPadding(
+        duration: duration,
+        curve: Curves.easeOut,
+        padding: EdgeInsets.only(
+          top: _pressed ? depth : 0,
+          bottom: _pressed ? 0 : depth,
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          borderRadius: radius,
+          clipBehavior: Clip.antiAlias,
+          child: Ink(
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color(0xffe4fff1),
+                  Color(0xffa3e9cf),
+                  Color(0xff73d6bd),
+                ],
+              ),
+              borderRadius: radius,
+              border: Border.all(color: const Color(0xffc3f8e2)),
+            ),
+            child: Semantics(
+              button: true,
+              child: InkWell(
+                onTap: widget.onTap,
+                onHighlightChanged: (pressed) {
+                  if (mounted && pressed != _pressed) {
+                    setState(() => _pressed = pressed);
+                  }
+                },
+                focusColor: const Color(0x33134642),
+                hoverColor: const Color(0x16134642),
+                child: Stack(
+                  children: [
+                    for (final inset in [0.0, 14.0])
+                      Positioned(
+                        right: inset - 37,
+                        top: inset - 43,
+                        child: Container(
+                          width: 150 - 2 * inset,
+                          height: 150 - 2 * inset,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(color: const Color(0x70ffffff)),
+                          ),
+                        ),
+                      ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 15,
+                        vertical: 17,
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 52,
+                            height: 52,
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [Color(0xff267b70), Color(0xff0b4f50)],
+                              ),
+                              borderRadius: BorderRadius.circular(16),
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: Color(0xff0b4f50),
+                                  offset: Offset(0, 3),
+                                ),
+                              ],
+                            ),
+                            child: const Icon(
+                              Icons.play_arrow_rounded,
+                              color: Colors.white,
+                              size: 29,
+                            ),
+                          ),
+                          const SizedBox(width: 13),
+                          const Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Coba Mode Demo',
+                                  style: TextStyle(
+                                    color: Color(0xff123c38),
+                                    fontSize: 19,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                SizedBox(height: 3),
+                                Text(
+                                  'Jelajahi Seruma tanpa akun',
+                                  style: TextStyle(
+                                    color: Color(0xff24524c),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          const DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: Color(0x99effff6),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Padding(
+                              padding: EdgeInsets.all(9),
+                              child: Icon(
+                                Icons.arrow_forward_rounded,
+                                color: Color(0xff174743),
+                                size: 19,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _DemoPicker extends StatelessWidget {

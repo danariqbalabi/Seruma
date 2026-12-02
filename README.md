@@ -6,8 +6,7 @@ Seruma membantu keluarga dan pekerja rumah tangga mengatur tugas, meninjau kesep
 
 - **Android.** Instal APK rilis yang disertakan pada pengumpulan karya. Build pengumpulan ditujukan untuk Android 7.0 (API 24) ke atas pada perangkat ARM64.
 - **Preview web.** Buka [Seruma Staging](https://seruma-staging.vercel.app/) untuk melihat tampilan aplikasi dalam ukuran ponsel.
-- **Tutorial 25 detik.** Ketuk **Tonton tutorial** di halaman depan untuk melihat cara pekerja mengajukan izin dan keluarga membaca bukti transfer.
-- **Demo tanpa akun.** Ketuk **Coba Mode Demo**, lalu pilih peran. Untuk berpindah peran, buka menu demo di pojok kanan atas. Perubahan data contoh tetap tersedia selama sesi demo yang sama.
+- **Demo tanpa akun.** Ketuk **Coba Mode Demo**, lalu pilih peran. Dari Beranda, ketuk **Ikuti panduan demo** untuk mengikuti petunjuk di layar. Untuk berpindah peran, buka menu demo di pojok kanan atas. Perubahan data contoh tetap tersedia selama sesi demo yang sama.
 
 ### Alur yang bisa dicoba
 
@@ -22,7 +21,7 @@ Mode demo memakai data sintetis agar alur bisa dijajal tanpa login. Akun staging
 
 ## Pengumpulan SEVENT X
 
-Kategori Software Development Mobile meminta APK, tautan repositori GitHub publik, proposal, surat pernyataan orisinalitas, dan tautan video demonstrasi YouTube. IPA bersifat opsional. Proposal dan surat mengikuti template panitia. Proposal maksimal 25 halaman di luar sampul, daftar pustaka, dan lampiran. Video demonstrasi maksimal 5 menit dan memakai judul `Nama Tim | SoftDev - SEVENT X National Competition`. Tutorial 25 detik tersedia di aplikasi sebagai panduan singkat. [Portal resmi SEVENT X](https://sevent.zetech.id/)
+Kategori Software Development Mobile meminta APK, tautan repositori GitHub publik, proposal, surat pernyataan orisinalitas, dan tautan video demonstrasi YouTube. IPA bersifat opsional. Proposal dan surat mengikuti template panitia. Proposal maksimal 25 halaman di luar sampul, daftar pustaka, dan lampiran. Video demonstrasi maksimal 5 menit dan memakai judul `Nama Tim | SoftDev - SEVENT X National Competition`. [Portal resmi SEVENT X](https://sevent.zetech.id/)
 
 ## Jalankan aplikasi
 
