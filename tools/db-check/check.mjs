@@ -27,6 +27,7 @@ await db.exec(await readFile(new URL('../../supabase/migrations/202611270008_doc
 await db.exec(await readFile(new URL('../../supabase/migrations/202611270009_invite.sql', import.meta.url), 'utf8'));
 await db.exec(await readFile(new URL('../../supabase/migrations/202611300001_workflow_integrity.sql', import.meta.url), 'utf8'));
 await db.exec(await readFile(new URL('../../supabase/migrations/202611300002_uma_assistance.sql', import.meta.url), 'utf8'));
+await db.exec(await readFile(new URL('../../supabase/migrations/202612010001_optional_advance_note.sql', import.meta.url), 'utf8'));
 await db.exec('set role authenticated');
 async function as(user) { await db.query("select set_config('request.jwt.claim.sub',$1,false)", [user]); }
 async function action(name, payload = {}) {
@@ -116,7 +117,9 @@ assert.equal((await action('payment',extraPay)).entries.filter(row=>row.data.cor
 await as(worker);
 assert.equal((await action('confirm_payment',{id:extra.id})).entries.find(row=>row.id===extra.id).status,'confirmed');
 await as(family);
-const cash = (await action('advance',{amount:100000,date:'2026-11-29',note:'Kasbon November'})).entries.find(r=>r.kind==='advance');
+await assert.rejects(action('advance',{amount:100000,date:'2026-11-29',note:'a'.repeat(2001)}));
+const cash = (await action('advance',{amount:100000,date:'2026-11-29'})).entries.find(r=>r.kind==='advance');
+assert.equal(cash.data.note,'');
 await assert.rejects(action('accept_advance',{id:cash.id}));
 const salary = {title:'Gaji',amount:2000000,date:'2026-11-29',note:'Tunai',advance_id:cash.id,request:crypto.randomUUID()};
 await assert.rejects(action('payment',salary));
